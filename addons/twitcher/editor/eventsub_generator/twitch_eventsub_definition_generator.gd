@@ -6,33 +6,6 @@ class_name TwitchEventsubDefinitionGenerator
 
 const OUTPUT_PATH = "res://addons/twitcher/eventsub/twitch_eventsub_definition.gd"
 
-## The addon names generated_eventsub payload scripts after the *event* they carry, not the
-## subscription type string, so a handful of them can't be derived mechanically (e.g.
-## channel.charity_campaign.donate -> charity_donation). Everything else follows the "channel."
-## prefix staying as-is, deduped where Twitch's own type name repeats it
-## (channel.channel_points_...). Kept in sync with EventSubScriptNameResolver on the C# side.
-const OVERRIDES: Dictionary[String, String] = {
-	"channel.charity_campaign.donate": "charity_donation",
-	"channel.charity_campaign.start": "charity_campaign_start",
-	"channel.charity_campaign.progress": "charity_campaign_progress",
-	"channel.charity_campaign.stop": "charity_campaign_stop",
-	"channel.hype_train.begin": "hype_train_begin",
-	"channel.hype_train.progress": "hype_train_progress",
-	"channel.hype_train.end": "hype_train_end",
-	"channel.shared_chat.begin": "channel_shared_chat_session_begin",
-	"channel.shared_chat.update": "channel_shared_chat_session_update",
-	"channel.shared_chat.end": "channel_shared_chat_session_end",
-	"channel.shield_mode.begin": "shield_mode",
-	"channel.shield_mode.end": "shield_mode",
-	"channel.goal.begin": "goals",
-	"channel.goal.progress": "goals",
-	"channel.goal.end": "goals",
-	"user.whisper.message": "whisper_received",
-	"channel.shoutout.create": "shoutout_create",
-	"channel.shoutout.receive": "shoutout_received",
-}
-
-
 func generate(definitions: Array[TwitchEventsubDefinitionInfo]) -> void:
 	# A failed fetch or a docs layout change leaves the parser with nothing. Writing that out would
 	# replace the checked-in definitions with an empty stub, so bail instead.
@@ -41,7 +14,7 @@ func generate(definitions: Array[TwitchEventsubDefinitionInfo]) -> void:
 		return
 
 	for info: TwitchEventsubDefinitionInfo in definitions:
-		info.script_name = _resolve_script_name(info.value)
+		info.script_name = _resolve_script_name(info.condition_component)
 
 	var ordered: Array[TwitchEventsubDefinitionInfo] = _preserve_existing_order(definitions)
 
@@ -114,14 +87,12 @@ func _read_existing_enum_order() -> Array[String]:
 	return names
 
 
-func _resolve_script_name(value: String) -> String:
-	if OVERRIDES.has(value): return OVERRIDES[value]
-	# Twitch's own type name sometimes repeats "channel_" (e.g. channel.channel_points_custom_reward...),
-	# but the addon's script names don't - safe to dedupe unconditionally.
-	var candidate: String = value.replace(".", "_")
-	if candidate.begins_with("channel_channel_"):
-		candidate = "channel_" + candidate.substr("channel_channel_".length())
-	return candidate
+## generated_eventsub groups a type's Condition and Event schemas into one script named after
+## their shared prefix (TwitchEventsubGenerator.get_group_name), so the condition schema the
+## swagger names for a type leads straight to its script: "ShieldModeBeginCondition" ->
+## twitch_es_shield_mode_begin.gd.
+func _resolve_script_name(condition_component: String) -> String:
+	return _script_class_name(condition_component).to_snake_case().trim_prefix("twitch_es_")
 
 
 func _header_code() -> String:
@@ -211,18 +182,14 @@ func _static_var_code(info: TwitchEventsubDefinitionInfo) -> String:
 	var scopes: String = _string_name_array_code(info.scopes)
 	return "static var %s := TwitchEventsubDefinition.new(Type.%s, &\"%s\", &\"%s\", %s, %s, \"%s\", %s)" % [
 		name, name, info.value, info.version, conditions, scopes, info.documentation_link,
-		_script_class_name(info.script_name)
+		_script_class_name(info.condition_component)
 	]
 
 
-## generated_eventsub scripts follow twitch_es_<name>.gd -> `class_name TwitchES<Name>`, so the Script
-## can be referenced by its global class name, the way the hand-written file did.
-func _script_class_name(script_name: String) -> String:
-	var result: String = "TwitchES"
-	for word: String in script_name.split("_"):
-		if word.is_empty(): continue
-		result += word.substr(0, 1).to_upper() + word.substr(1)
-	return result
+## The global class name of the generated_eventsub script carrying a type, so the Script can be
+## referenced by it, the way the hand-written file did.
+func _script_class_name(condition_component: String) -> String:
+	return "TwitchES" + TwitchEventsubGenerator.get_group_name(condition_component)
 
 
 func _dict_code(dict_name: String, definitions: Array[TwitchEventsubDefinitionInfo], entry_format: String, doc: String) -> String:
