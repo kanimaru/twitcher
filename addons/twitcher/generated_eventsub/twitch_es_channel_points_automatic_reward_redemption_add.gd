@@ -35,33 +35,6 @@ class Condition extends TwitchData:
 
 
 ## 
-## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddV2Condition
-class V2Condition extends TwitchData:
-
-	## The broadcaster user ID for the channel you want to receive channel points reward add notifications for.
-	@export var broadcaster_user_id: String:
-		set(val):
-			broadcaster_user_id = val
-			track_data(&"broadcaster_user_id", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create(_broadcaster_user_id: String) -> V2Condition:
-		var v_2_condition: V2Condition = V2Condition.new()
-		v_2_condition.broadcaster_user_id = _broadcaster_user_id
-		return v_2_condition
-	
-	
-	static func from_json(d: Dictionary) -> V2Condition:
-		var result: V2Condition = V2Condition.new()
-		if d.get("broadcaster_user_id", null) != null:
-			result.broadcaster_user_id = d["broadcaster_user_id"]
-		return result
-	
-
-
-## 
 ## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddEvent
 class Event extends TwitchData:
 
@@ -114,24 +87,12 @@ class Event extends TwitchData:
 			track_data(&"reward", val)
 	
 	## An object that contains the user message and emote information needed to recreate the message.
-	@export var message: TwitchESMessage:
+	@export var message: Message:
 		set(val):
 			message = val
 			track_data(&"message", val)
 	
-	## The text of the chat message.
-	@export var text: String:
-		set(val):
-			text = val
-			track_data(&"text", val)
-	
-	## An array that includes the emote ID and start and end positions for where the emote appears in the text.
-	@export var emotes: Array[Emotes]:
-		set(val):
-			emotes = val
-			track_data(&"emotes", val)
-	
-	## Optional. A string that the user entered if the reward requires input.
+	## A string that the user entered if the reward requires input.
 	@export var user_input: String:
 		set(val):
 			user_input = val
@@ -170,12 +131,7 @@ class Event extends TwitchData:
 		if d.get("reward", null) != null:
 			result.reward = Reward.from_json(d["reward"])
 		if d.get("message", null) != null:
-			result.message = TwitchESMessage.from_json(d["message"])
-		if d.get("text", null) != null:
-			result.text = d["text"]
-		if d.get("emotes", null) != null:
-			for value in d["emotes"]:
-				result.emotes.append(Emotes.from_json(value))
+			result.message = Message.from_json(d["message"])
 		if d.get("user_input", null) != null:
 			result.user_input = d["user_input"]
 		if d.get("redeemed_at", null) != null:
@@ -188,7 +144,7 @@ class Event extends TwitchData:
 ## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddEvent/Reward
 class Reward extends TwitchData:
 
-	## The type of reward. One of: single_message_bypass_sub_mode send_highlighted_message random_sub_emote_unlock chosen_sub_emote_unlock chosen_modified_sub_emote_unlock message_effect gigantify_an_emote celebration
+	## The type of reward. Possible values: single_message_bypass_sub_mode, send_highlighted_message, random_sub_emote_unlock, chosen_sub_emote_unlock, chosen_modified_sub_emote_unlock, message_effect, gigantify_an_emote, celebration
 	@export var type: String:
 		set(val):
 			type = val
@@ -200,7 +156,7 @@ class Reward extends TwitchData:
 			cost = val
 			track_data(&"cost", val)
 	
-	## Optional. Emote that was unlocked.
+	## Emote that was unlocked.
 	@export var unlocked_emote: UnlockedEmote:
 		set(val):
 			unlocked_emote = val
@@ -226,7 +182,7 @@ class Reward extends TwitchData:
 	
 
 
-## Optional. Emote that was unlocked.
+## Emote that was unlocked.
 ## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddEvent/Reward/UnlockedEmote
 class UnlockedEmote extends TwitchData:
 
@@ -260,44 +216,64 @@ class UnlockedEmote extends TwitchData:
 	
 
 
-## An array that includes the emote ID and start and end positions for where the emote appears in the text.
-## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddEvent/Emotes
-class Emotes extends TwitchData:
+## An object that contains the user message and emote information needed to recreate the message.
+## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddEvent/Message
+class Message extends TwitchData:
 
-	## The emote ID.
-	@export var id: String:
+	## The text of the chat message.
+	@export var text: String:
 		set(val):
-			id = val
-			track_data(&"id", val)
+			text = val
+			track_data(&"text", val)
 	
-	## The index of where the Emote starts in the text.
-	@export var begin: int:
+	## An array that includes the emote ID and start and end positions for where the emote appears in the text.
+	@export var emotes: Array[TwitchESEmotes]:
 		set(val):
-			begin = val
-			track_data(&"begin", val)
-	
-	## The index of where the Emote ends in the text.
-	@export var end: int:
-		set(val):
-			end = val
-			track_data(&"end", val)
+			emotes = val
+			track_data(&"emotes", val)
 	
 	
 	
 	## Constructor with all required fields.
-	static func create() -> Emotes:
-		var emotes: Emotes = Emotes.new()
-		return emotes
+	static func create() -> Message:
+		var message: Message = Message.new()
+		return message
 	
 	
-	static func from_json(d: Dictionary) -> Emotes:
-		var result: Emotes = Emotes.new()
-		if d.get("id", null) != null:
-			result.id = d["id"]
-		if d.get("begin", null) != null:
-			result.begin = d["begin"]
-		if d.get("end", null) != null:
-			result.end = d["end"]
+	static func from_json(d: Dictionary) -> Message:
+		var result: Message = Message.new()
+		if d.get("text", null) != null:
+			result.text = d["text"]
+		if d.get("emotes", null) != null:
+			for value in d["emotes"]:
+				result.emotes.append(TwitchESEmotes.from_json(value))
+		return result
+	
+
+
+## 
+## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddV2Condition
+class V2Condition extends TwitchData:
+
+	## The broadcaster user ID for the channel you want to receive channel points reward add notifications for.
+	@export var broadcaster_user_id: String:
+		set(val):
+			broadcaster_user_id = val
+			track_data(&"broadcaster_user_id", val)
+	
+	
+	
+	## Constructor with all required fields.
+	static func create(_broadcaster_user_id: String) -> V2Condition:
+		var v_2_condition: V2Condition = V2Condition.new()
+		v_2_condition.broadcaster_user_id = _broadcaster_user_id
+		return v_2_condition
+	
+	
+	static func from_json(d: Dictionary) -> V2Condition:
+		var result: V2Condition = V2Condition.new()
+		if d.get("broadcaster_user_id", null) != null:
+			result.broadcaster_user_id = d["broadcaster_user_id"]
 		return result
 	
 
@@ -354,7 +330,7 @@ class V2Event extends TwitchData:
 			reward = val
 			track_data(&"reward", val)
 	
-	## Optional. An object that contains the user message and emote information needed to recreate the message.
+	## An object that contains the user message and emote information needed to recreate the message.
 	@export var message: MessageV2:
 		set(val):
 			message = val
@@ -404,7 +380,7 @@ class V2Event extends TwitchData:
 ## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddV2Event/Reward
 class RewardV2 extends TwitchData:
 
-	## The type of reward. One of: single_message_bypass_sub_mode send_highlighted_message random_sub_emote_unlock chosen_sub_emote_unlock chosen_modified_sub_emote_unlock
+	## The type of reward. Possible values: single_message_bypass_sub_mode, send_highlighted_message, random_sub_emote_unlock, chosen_sub_emote_unlock, chosen_modified_sub_emote_unlock
 	@export var type: String:
 		set(val):
 			type = val
@@ -416,7 +392,7 @@ class RewardV2 extends TwitchData:
 			channel_points = val
 			track_data(&"channel_points", val)
 	
-	## Optional. Emote associated with the reward.
+	## Emote associated with the reward.
 	@export var emote: EmoteV2:
 		set(val):
 			emote = val
@@ -442,7 +418,7 @@ class RewardV2 extends TwitchData:
 	
 
 
-## Optional. Emote associated with the reward.
+## Emote associated with the reward.
 ## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddV2Event/Reward/Emote
 class EmoteV2 extends TwitchData:
 
@@ -476,7 +452,7 @@ class EmoteV2 extends TwitchData:
 	
 
 
-## Optional. An object that contains the user message and emote information needed to recreate the message.
+## An object that contains the user message and emote information needed to recreate the message.
 ## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddV2Event/Message
 class MessageV2 extends TwitchData:
 
@@ -521,13 +497,13 @@ class FragmentsV2 extends TwitchData:
 			text = val
 			track_data(&"text", val)
 	
-	## The type of message fragment. Possible values are: text emote
+	## The type of message fragment. Possible values: text, emote
 	@export var type: String:
 		set(val):
 			type = val
 			track_data(&"type", val)
 	
-	## Optional. The metadata pertaining to the emote.
+	## The metadata pertaining to the emote.
 	@export var emote: Fragments_EmoteV2:
 		set(val):
 			emote = val
@@ -553,7 +529,7 @@ class FragmentsV2 extends TwitchData:
 	
 
 
-## Optional. The metadata pertaining to the emote.
+## The metadata pertaining to the emote.
 ## #/components/schemas/ChannelPointsAutomaticRewardRedemptionAddV2Event/Message/Fragments/Emote
 class Fragments_EmoteV2 extends TwitchData:
 

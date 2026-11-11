@@ -77,7 +77,7 @@ class Event extends TwitchData:
 			follower_mode = val
 			track_data(&"follower_mode", val)
 	
-	## The length of time, in minutes, that the followers must have followed the broadcaster to participate in the chat room. See follower_mode . Null if follower_mode is false.
+	## The length of time, in minutes, that the followers must have followed the broadcaster to participate in the chat room. See follower_mode. Null if follower_mode is false.
 	@export var follower_mode_duration_minutes: int:
 		set(val):
 			follower_mode_duration_minutes = val
@@ -89,7 +89,7 @@ class Event extends TwitchData:
 			slow_mode = val
 			track_data(&"slow_mode", val)
 	
-	## The amount of time, in seconds, that users need to wait between sending messages. See slow_mode . Null if slow_mode is false.
+	## The amount of time, in seconds, that users need to wait between sending messages. See slow_mode. Null if slow_mode is false.
 	@export var slow_mode_wait_time_seconds: int:
 		set(val):
 			slow_mode_wait_time_seconds = val

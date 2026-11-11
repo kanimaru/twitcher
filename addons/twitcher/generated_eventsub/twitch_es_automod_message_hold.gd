@@ -11,13 +11,13 @@ class_name TwitchESAutomodMessageHold
 ## #/components/schemas/AutomodMessageHoldCondition
 class Condition extends TwitchData:
 
-	## User ID of the broadcaster (channel).
+	## User ID of the broadcaster channel.
 	@export var broadcaster_user_id: String:
 		set(val):
 			broadcaster_user_id = val
 			track_data(&"broadcaster_user_id", val)
 	
-	## User ID of the moderator.
+	## User ID of the moderator. This user must be have either moderator or broadcaster status for the channel specified in broadcaster_user_id.
 	@export var moderator_user_id: String:
 		set(val):
 			moderator_user_id = val
@@ -47,25 +47,25 @@ class Condition extends TwitchData:
 ## #/components/schemas/AutomodMessageHoldEvent
 class Event extends TwitchData:
 
-	## The ID of the broadcaster specified in the request.
+	## The ID of the broadcaster specified in the subscription condition.
 	@export var broadcaster_user_id: String:
 		set(val):
 			broadcaster_user_id = val
 			track_data(&"broadcaster_user_id", val)
 	
-	## The login of the broadcaster specified in the request.
+	## The login of the broadcaster specified in the subscription condition.
 	@export var broadcaster_user_login: String:
 		set(val):
 			broadcaster_user_login = val
 			track_data(&"broadcaster_user_login", val)
 	
-	## The user name of the broadcaster specified in the request.
+	## The display name of the broadcaster specified in the subscription condition.
 	@export var broadcaster_user_name: String:
 		set(val):
 			broadcaster_user_name = val
 			track_data(&"broadcaster_user_name", val)
 	
-	## The message sender's user ID.
+	## The message sender's User ID.
 	@export var user_id: String:
 		set(val):
 			user_id = val
@@ -83,7 +83,7 @@ class Event extends TwitchData:
 			user_name = val
 			track_data(&"user_name", val)
 	
-	## The ID of the message that was flagged by automod.
+	## The ID of the message that was flagged by AutoMod.
 	@export var message_id: String:
 		set(val):
 			message_id = val
@@ -107,7 +107,7 @@ class Event extends TwitchData:
 			level = val
 			track_data(&"level", val)
 	
-	## The timestamp of when automod saved the message.
+	## The timestamp of when AutoMod saved the message.
 	@export var held_at: String:
 		set(val):
 			held_at = val
@@ -153,7 +153,7 @@ class Event extends TwitchData:
 ## #/components/schemas/AutomodMessageHoldEvent/Message
 class Message extends TwitchData:
 
-	## The contents of the message caught by automod.
+	## The contents of the message caught by AutoMod.
 	@export var text: String:
 		set(val):
 			text = val
@@ -188,20 +188,20 @@ class Message extends TwitchData:
 ## #/components/schemas/AutomodMessageHoldEvent/Message/Fragments
 class Fragments extends TwitchData:
 
-	## Message text in a fragment.
+	## Message text within a fragment.
 	@export var text: String:
 		set(val):
 			text = val
 			track_data(&"text", val)
 	
-	## Optional. Metadata pertaining to the emote.
-	@export var emote: Emote:
+	## Metadata pertaining to the emote.
+	@export var emote: TwitchESEmote:
 		set(val):
 			emote = val
 			track_data(&"emote", val)
 	
-	## Optional. Metadata pertaining to the cheermote.
-	@export var cheermote: Cheermote:
+	## Metadata pertaining to the cheermote.
+	@export var cheermote: TwitchESCheermote:
 		set(val):
 			cheermote = val
 			track_data(&"cheermote", val)
@@ -219,85 +219,45 @@ class Fragments extends TwitchData:
 		if d.get("text", null) != null:
 			result.text = d["text"]
 		if d.get("emote", null) != null:
-			result.emote = Emote.from_json(d["emote"])
+			result.emote = TwitchESEmote.from_json(d["emote"])
 		if d.get("cheermote", null) != null:
-			result.cheermote = Cheermote.from_json(d["cheermote"])
+			result.cheermote = TwitchESCheermote.from_json(d["cheermote"])
 		return result
 	
 
 
-## Optional. Metadata pertaining to the emote.
-## #/components/schemas/AutomodMessageHoldEvent/Message/Fragments/Emote
-class Emote extends TwitchData:
+## 
+## #/components/schemas/AutomodMessageHoldV2Condition
+class V2Condition extends TwitchData:
 
-	## An ID that uniquely identifies this emote.
-	@export var id: String:
+	## User ID of the broadcaster channel.
+	@export var broadcaster_user_id: String:
 		set(val):
-			id = val
-			track_data(&"id", val)
+			broadcaster_user_id = val
+			track_data(&"broadcaster_user_id", val)
 	
-	## An ID that identifies the emote set that the emote belongs to.
-	@export var emote_set_id: String:
+	## User ID of the moderator.
+	@export var moderator_user_id: String:
 		set(val):
-			emote_set_id = val
-			track_data(&"emote_set_id", val)
+			moderator_user_id = val
+			track_data(&"moderator_user_id", val)
 	
 	
 	
 	## Constructor with all required fields.
-	static func create() -> Emote:
-		var emote: Emote = Emote.new()
-		return emote
+	static func create(_broadcaster_user_id: String, _moderator_user_id: String) -> V2Condition:
+		var v_2_condition: V2Condition = V2Condition.new()
+		v_2_condition.broadcaster_user_id = _broadcaster_user_id
+		v_2_condition.moderator_user_id = _moderator_user_id
+		return v_2_condition
 	
 	
-	static func from_json(d: Dictionary) -> Emote:
-		var result: Emote = Emote.new()
-		if d.get("id", null) != null:
-			result.id = d["id"]
-		if d.get("emote_set_id", null) != null:
-			result.emote_set_id = d["emote_set_id"]
-		return result
-	
-
-
-## Optional. Metadata pertaining to the cheermote.
-## #/components/schemas/AutomodMessageHoldEvent/Message/Fragments/Cheermote
-class Cheermote extends TwitchData:
-
-	## The name portion of the Cheermote string that you use in chat to cheer Bits, converted to lowercase. The full Cheermote string is the concatenation of {prefix} + {number of Bits}. For example , if the prefix is "cheer" and you want to cheer 100 Bits, the full Cheermote string is cheer100. When the Cheermote string is entered in chat, Twitch converts it to the image associated with the Bits tier that was cheered.
-	@export var prefix: String:
-		set(val):
-			prefix = val
-			track_data(&"prefix", val)
-	
-	## The amount of Bits cheered.
-	@export var bits: int:
-		set(val):
-			bits = val
-			track_data(&"bits", val)
-	
-	## The tier level of the cheermote.
-	@export var tier: int:
-		set(val):
-			tier = val
-			track_data(&"tier", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Cheermote:
-		var cheermote: Cheermote = Cheermote.new()
-		return cheermote
-	
-	
-	static func from_json(d: Dictionary) -> Cheermote:
-		var result: Cheermote = Cheermote.new()
-		if d.get("prefix", null) != null:
-			result.prefix = d["prefix"]
-		if d.get("bits", null) != null:
-			result.bits = d["bits"]
-		if d.get("tier", null) != null:
-			result.tier = d["tier"]
+	static func from_json(d: Dictionary) -> V2Condition:
+		var result: V2Condition = V2Condition.new()
+		if d.get("broadcaster_user_id", null) != null:
+			result.broadcaster_user_id = d["broadcaster_user_id"]
+		if d.get("moderator_user_id", null) != null:
+			result.moderator_user_id = d["moderator_user_id"]
 		return result
 	
 
@@ -349,7 +309,7 @@ class EventV2 extends TwitchData:
 			track_data(&"message_id", val)
 	
 	## The body of the message.
-	@export var message: MessageV2:
+	@export var message: TwitchESMessage:
 		set(val):
 			message = val
 			track_data(&"message", val)
@@ -360,20 +320,20 @@ class EventV2 extends TwitchData:
 			held_at = val
 			track_data(&"held_at", val)
 	
-	## Possible values are: automod blocked_term blocked_link
+	## Possible values: automod, blocked_term, blocked_link
 	@export var reason: String:
 		set(val):
 			reason = val
 			track_data(&"reason", val)
 	
-	## Optional. If the message was caught by automod, this will be populated.
-	@export var automod: AutomodV2:
+	## If the message was caught by automod, this will be populated.
+	@export var automod: TwitchESAutomod:
 		set(val):
 			automod = val
 			track_data(&"automod", val)
 	
-	## Optional. If the message was caught due to a blocked term or a blocked link, this will be populated.
-	@export var blocked_term: BlockedTermV2:
+	## If the message was caught due to a blocked term or blocked link, this will be populated.
+	@export var blocked_term: TwitchESBlockedTerm:
 		set(val):
 			blocked_term = val
 			track_data(&"blocked_term", val)
@@ -403,371 +363,14 @@ class EventV2 extends TwitchData:
 		if d.get("message_id", null) != null:
 			result.message_id = d["message_id"]
 		if d.get("message", null) != null:
-			result.message = MessageV2.from_json(d["message"])
+			result.message = TwitchESMessage.from_json(d["message"])
 		if d.get("held_at", null) != null:
 			result.held_at = d["held_at"]
 		if d.get("reason", null) != null:
 			result.reason = d["reason"]
 		if d.get("automod", null) != null:
-			result.automod = AutomodV2.from_json(d["automod"])
+			result.automod = TwitchESAutomod.from_json(d["automod"])
 		if d.get("blocked_term", null) != null:
-			result.blocked_term = BlockedTermV2.from_json(d["blocked_term"])
-		return result
-	
-
-
-## The body of the message.
-## #/components/schemas/AutomodMessageHoldEventV2/Message
-class MessageV2 extends TwitchData:
-
-	## The contents of the message caught by automod.
-	@export var text: String:
-		set(val):
-			text = val
-			track_data(&"text", val)
-	
-	## Metadata surrounding the potential inappropriate fragments of the message.
-	@export var fragments: Array[FragmentsV2]:
-		set(val):
-			fragments = val
-			track_data(&"fragments", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> MessageV2:
-		var message_v_2: MessageV2 = MessageV2.new()
-		return message_v_2
-	
-	
-	static func from_json(d: Dictionary) -> MessageV2:
-		var result: MessageV2 = MessageV2.new()
-		if d.get("text", null) != null:
-			result.text = d["text"]
-		if d.get("fragments", null) != null:
-			for value in d["fragments"]:
-				result.fragments.append(FragmentsV2.from_json(value))
-		return result
-	
-
-
-## Metadata surrounding the potential inappropriate fragments of the message.
-## #/components/schemas/AutomodMessageHoldEventV2/Message/Fragments
-class FragmentsV2 extends TwitchData:
-
-	## One of three options: text emote cheermote
-	@export var type: String:
-		set(val):
-			type = val
-			track_data(&"type", val)
-	
-	## Message text in a fragment.
-	@export var text: String:
-		set(val):
-			text = val
-			track_data(&"text", val)
-	
-	## Optional. Metadata pertaining to the emote.
-	@export var emote: EmoteV2:
-		set(val):
-			emote = val
-			track_data(&"emote", val)
-	
-	## Optional. Metadata pertaining to the cheermote.
-	@export var cheermote: CheermoteV2:
-		set(val):
-			cheermote = val
-			track_data(&"cheermote", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> FragmentsV2:
-		var fragments_v_2: FragmentsV2 = FragmentsV2.new()
-		return fragments_v_2
-	
-	
-	static func from_json(d: Dictionary) -> FragmentsV2:
-		var result: FragmentsV2 = FragmentsV2.new()
-		if d.get("type", null) != null:
-			result.type = d["type"]
-		if d.get("text", null) != null:
-			result.text = d["text"]
-		if d.get("emote", null) != null:
-			result.emote = EmoteV2.from_json(d["emote"])
-		if d.get("cheermote", null) != null:
-			result.cheermote = CheermoteV2.from_json(d["cheermote"])
-		return result
-	
-
-
-## Optional. Metadata pertaining to the emote.
-## #/components/schemas/AutomodMessageHoldEventV2/Message/Fragments/Emote
-class EmoteV2 extends TwitchData:
-
-	## An ID that uniquely identifies this emote.
-	@export var id: String:
-		set(val):
-			id = val
-			track_data(&"id", val)
-	
-	## An ID that identifies the emote set that the emote belongs to.
-	@export var emote_set_id: String:
-		set(val):
-			emote_set_id = val
-			track_data(&"emote_set_id", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> EmoteV2:
-		var emote_v_2: EmoteV2 = EmoteV2.new()
-		return emote_v_2
-	
-	
-	static func from_json(d: Dictionary) -> EmoteV2:
-		var result: EmoteV2 = EmoteV2.new()
-		if d.get("id", null) != null:
-			result.id = d["id"]
-		if d.get("emote_set_id", null) != null:
-			result.emote_set_id = d["emote_set_id"]
-		return result
-	
-
-
-## Optional. Metadata pertaining to the cheermote.
-## #/components/schemas/AutomodMessageHoldEventV2/Message/Fragments/Cheermote
-class CheermoteV2 extends TwitchData:
-
-	## The name portion of the Cheermote string that you use in chat to cheer Bits, converted to lowercase. The full Cheermote string is the concatenation of {prefix} + {number of Bits}. For example , if the prefix is "cheer" and you want to cheer 100 Bits, the full Cheermote string is cheer100. When the Cheermote string is entered in chat, Twitch converts it to the image associated with the Bits tier that was cheered.
-	@export var prefix: String:
-		set(val):
-			prefix = val
-			track_data(&"prefix", val)
-	
-	## The amount of Bits cheered.
-	@export var bits: int:
-		set(val):
-			bits = val
-			track_data(&"bits", val)
-	
-	## The tier level of the cheermote.
-	@export var tier: int:
-		set(val):
-			tier = val
-			track_data(&"tier", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> CheermoteV2:
-		var cheermote_v_2: CheermoteV2 = CheermoteV2.new()
-		return cheermote_v_2
-	
-	
-	static func from_json(d: Dictionary) -> CheermoteV2:
-		var result: CheermoteV2 = CheermoteV2.new()
-		if d.get("prefix", null) != null:
-			result.prefix = d["prefix"]
-		if d.get("bits", null) != null:
-			result.bits = d["bits"]
-		if d.get("tier", null) != null:
-			result.tier = d["tier"]
-		return result
-	
-
-
-## Optional. If the message was caught by automod, this will be populated.
-## #/components/schemas/AutomodMessageHoldEventV2/Automod
-class AutomodV2 extends TwitchData:
-
-	## The category of the caught message.
-	@export var category: String:
-		set(val):
-			category = val
-			track_data(&"category", val)
-	
-	## The level of severity (1-4).
-	@export var level: int:
-		set(val):
-			level = val
-			track_data(&"level", val)
-	
-	## The bounds of the text that caused the message to be caught.
-	@export var boundaries: Array[BoundariesV2]:
-		set(val):
-			boundaries = val
-			track_data(&"boundaries", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> AutomodV2:
-		var automod_v_2: AutomodV2 = AutomodV2.new()
-		return automod_v_2
-	
-	
-	static func from_json(d: Dictionary) -> AutomodV2:
-		var result: AutomodV2 = AutomodV2.new()
-		if d.get("category", null) != null:
-			result.category = d["category"]
-		if d.get("level", null) != null:
-			result.level = d["level"]
-		if d.get("boundaries", null) != null:
-			for value in d["boundaries"]:
-				result.boundaries.append(BoundariesV2.from_json(value))
-		return result
-	
-
-
-## The bounds of the text that caused the message to be caught.
-## #/components/schemas/AutomodMessageHoldEventV2/Automod/Boundaries
-class BoundariesV2 extends TwitchData:
-
-	## Index in the message for the start of the problem (0 indexed, inclusive).
-	@export var start_pos: int:
-		set(val):
-			start_pos = val
-			track_data(&"start_pos", val)
-	
-	## Index in the message for the end of the problem (0 indexed, inclusive).
-	@export var end_pos: int:
-		set(val):
-			end_pos = val
-			track_data(&"end_pos", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> BoundariesV2:
-		var boundaries_v_2: BoundariesV2 = BoundariesV2.new()
-		return boundaries_v_2
-	
-	
-	static func from_json(d: Dictionary) -> BoundariesV2:
-		var result: BoundariesV2 = BoundariesV2.new()
-		if d.get("start_pos", null) != null:
-			result.start_pos = d["start_pos"]
-		if d.get("end_pos", null) != null:
-			result.end_pos = d["end_pos"]
-		return result
-	
-
-
-## Optional. If the message was caught due to a blocked term or a blocked link, this will be populated.
-## #/components/schemas/AutomodMessageHoldEventV2/BlockedTerm
-class BlockedTermV2 extends TwitchData:
-
-	## The list of blocked terms found in the message.
-	@export var terms_found: Array[TermsFoundV2]:
-		set(val):
-			terms_found = val
-			track_data(&"terms_found", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> BlockedTermV2:
-		var blocked_term_v_2: BlockedTermV2 = BlockedTermV2.new()
-		return blocked_term_v_2
-	
-	
-	static func from_json(d: Dictionary) -> BlockedTermV2:
-		var result: BlockedTermV2 = BlockedTermV2.new()
-		if d.get("terms_found", null) != null:
-			for value in d["terms_found"]:
-				result.terms_found.append(TermsFoundV2.from_json(value))
-		return result
-	
-
-
-## The list of blocked terms found in the message.
-## #/components/schemas/AutomodMessageHoldEventV2/BlockedTerm/TermsFound
-class TermsFoundV2 extends TwitchData:
-
-	## The id of the blocked term found.
-	@export var term_id: String:
-		set(val):
-			term_id = val
-			track_data(&"term_id", val)
-	
-	## The bounds of the text that caused the message to be caught.
-	@export var boundary: BoundaryV2:
-		set(val):
-			boundary = val
-			track_data(&"boundary", val)
-	
-	## The id of the broadcaster that owns the blocked term.
-	@export var owner_broadcaster_user_id: String:
-		set(val):
-			owner_broadcaster_user_id = val
-			track_data(&"owner_broadcaster_user_id", val)
-	
-	## The login of the broadcaster that owns the blocked term.
-	@export var owner_broadcaster_user_login: String:
-		set(val):
-			owner_broadcaster_user_login = val
-			track_data(&"owner_broadcaster_user_login", val)
-	
-	## The username of the broadcaster that owns the blocked term.
-	@export var owner_broadcaster_user_name: String:
-		set(val):
-			owner_broadcaster_user_name = val
-			track_data(&"owner_broadcaster_user_name", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> TermsFoundV2:
-		var terms_found_v_2: TermsFoundV2 = TermsFoundV2.new()
-		return terms_found_v_2
-	
-	
-	static func from_json(d: Dictionary) -> TermsFoundV2:
-		var result: TermsFoundV2 = TermsFoundV2.new()
-		if d.get("term_id", null) != null:
-			result.term_id = d["term_id"]
-		if d.get("boundary", null) != null:
-			result.boundary = BoundaryV2.from_json(d["boundary"])
-		if d.get("owner_broadcaster_user_id", null) != null:
-			result.owner_broadcaster_user_id = d["owner_broadcaster_user_id"]
-		if d.get("owner_broadcaster_user_login", null) != null:
-			result.owner_broadcaster_user_login = d["owner_broadcaster_user_login"]
-		if d.get("owner_broadcaster_user_name", null) != null:
-			result.owner_broadcaster_user_name = d["owner_broadcaster_user_name"]
-		return result
-	
-
-
-## The bounds of the text that caused the message to be caught.
-## #/components/schemas/AutomodMessageHoldEventV2/BlockedTerm/TermsFound/Boundary
-class BoundaryV2 extends TwitchData:
-
-	## Index in the message for the start of the problem (0 indexed, inclusive).
-	@export var start_pos: int:
-		set(val):
-			start_pos = val
-			track_data(&"start_pos", val)
-	
-	## Index in the message for the end of the problem (0 indexed, inclusive).
-	@export var end_pos: int:
-		set(val):
-			end_pos = val
-			track_data(&"end_pos", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> BoundaryV2:
-		var boundary_v_2: BoundaryV2 = BoundaryV2.new()
-		return boundary_v_2
-	
-	
-	static func from_json(d: Dictionary) -> BoundaryV2:
-		var result: BoundaryV2 = BoundaryV2.new()
-		if d.get("start_pos", null) != null:
-			result.start_pos = d["start_pos"]
-		if d.get("end_pos", null) != null:
-			result.end_pos = d["end_pos"]
+			result.blocked_term = TwitchESBlockedTerm.from_json(d["blocked_term"])
 		return result
 	

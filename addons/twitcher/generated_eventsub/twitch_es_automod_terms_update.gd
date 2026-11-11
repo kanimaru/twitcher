@@ -83,7 +83,7 @@ class Event extends TwitchData:
 			moderator_user_name = val
 			track_data(&"moderator_user_name", val)
 	
-	## The status change applied to the terms. Possible options are: add_permitted remove_permitted add_blocked remove_blocked
+	## The status change applied to the terms. Possible values: add_permitted, remove_permitted, add_blocked, remove_blocked
 	@export var action: String:
 		set(val):
 			action = val

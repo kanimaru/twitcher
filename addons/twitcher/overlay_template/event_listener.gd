@@ -57,11 +57,11 @@ func _on_channel_chat_message_event(data: Variant) -> void:
 		var fragments: Array[TwitchESChannelChatMessage.Fragments] = chat_message_data.message.fragments
 		for fragment: TwitchESChannelChatMessage.Fragments in fragments:
 			if fragment.cheermote:
-				var cheermote: TwitchESChannelChatMessage.Cheermote = fragment.cheermote
+				var cheermote: TwitchESCheermote = fragment.cheermote
 				show_cheermotes(cheermote)
 
 
-func show_cheermotes(cheermote: TwitchESChannelChatMessage.Cheermote) -> void:
+func show_cheermotes(cheermote: TwitchESCheermote) -> void:
 	var cheermote_definition: TwitchCheermoteDefinition = TwitchCheermoteDefinition.new(cheermote.prefix, str(cheermote.tier))
 	var cheer_result = await TwitchMediaLoader.instance.get_cheer_info(cheermote_definition)
 	var cheermote_obj: EventListenerCheermote = CHEERMOTE.instantiate()

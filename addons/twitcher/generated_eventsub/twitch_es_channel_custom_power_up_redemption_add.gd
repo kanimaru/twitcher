@@ -17,7 +17,7 @@ class Condition extends TwitchData:
 			broadcaster_user_id = val
 			track_data(&"broadcaster_user_id", val)
 	
-	## Optional . Specify a reward id to only receive notifications for a specific custom Power-up.
+	## Specify a reward id to only receive notifications for a specific custom Power-up.
 	@export var reward_id: String:
 		set(val):
 			reward_id = val
@@ -94,14 +94,14 @@ class Event extends TwitchData:
 			user_input = val
 			track_data(&"user_input", val)
 	
-	## Defaults to unfulfilled . Possible values are unknown , unfulfilled , fulfilled , and canceled .
+	## Defaults to unfulfilled. Possible values are unknown, unfulfilled, fulfilled, and canceled.
 	@export var status: String:
 		set(val):
 			status = val
 			track_data(&"status", val)
 	
 	## Basic information about the custom Power-up that was redeemed, at the time it was redeemed.
-	@export var custom_power_up: TwitchESCustomPowerUp:
+	@export var custom_power_up: CustomPowerUp:
 		set(val):
 			custom_power_up = val
 			track_data(&"custom_power_up", val)
@@ -141,8 +141,58 @@ class Event extends TwitchData:
 		if d.get("status", null) != null:
 			result.status = d["status"]
 		if d.get("custom_power_up", null) != null:
-			result.custom_power_up = TwitchESCustomPowerUp.from_json(d["custom_power_up"])
+			result.custom_power_up = CustomPowerUp.from_json(d["custom_power_up"])
 		if d.get("redeemed_at", null) != null:
 			result.redeemed_at = d["redeemed_at"]
+		return result
+	
+
+
+## Basic information about the custom Power-up that was redeemed, at the time it was redeemed.
+## #/components/schemas/ChannelCustomPowerUpRedemptionAddEvent/CustomPowerUp
+class CustomPowerUp extends TwitchData:
+
+	## The unique ID for this Custom Power-up.
+	@export var id: String:
+		set(val):
+			id = val
+			track_data(&"id", val)
+	
+	## The user-viewable name of this Custom Power-up.
+	@export var title: String:
+		set(val):
+			title = val
+			track_data(&"title", val)
+	
+	## The cost of the Custom Power-up to redeem.
+	@export var bits: int:
+		set(val):
+			bits = val
+			track_data(&"bits", val)
+	
+	## The creator-provided description for this Power-up.
+	@export var prompt: String:
+		set(val):
+			prompt = val
+			track_data(&"prompt", val)
+	
+	
+	
+	## Constructor with all required fields.
+	static func create() -> CustomPowerUp:
+		var custom_power_up: CustomPowerUp = CustomPowerUp.new()
+		return custom_power_up
+	
+	
+	static func from_json(d: Dictionary) -> CustomPowerUp:
+		var result: CustomPowerUp = CustomPowerUp.new()
+		if d.get("id", null) != null:
+			result.id = d["id"]
+		if d.get("title", null) != null:
+			result.title = d["title"]
+		if d.get("bits", null) != null:
+			result.bits = d["bits"]
+		if d.get("prompt", null) != null:
+			result.prompt = d["prompt"]
 		return result
 	

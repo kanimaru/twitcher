@@ -71,19 +71,19 @@ class Event extends TwitchData:
 			broadcaster_user_name = val
 			track_data(&"broadcaster_user_name", val)
 	
-	## Optional. User ID of moderator who approved/denied the request.
+	## User ID of moderator who approved/denied the request.
 	@export var moderator_user_id: String:
 		set(val):
 			moderator_user_id = val
 			track_data(&"moderator_user_id", val)
 	
-	## Optional. The moderator's login name
+	## The moderator's login name
 	@export var moderator_user_login: String:
 		set(val):
 			moderator_user_login = val
 			track_data(&"moderator_user_login", val)
 	
-	## Optional. The moderator's display name
+	## The moderator's display name
 	@export var moderator_user_name: String:
 		set(val):
 			moderator_user_name = val
@@ -107,13 +107,13 @@ class Event extends TwitchData:
 			user_name = val
 			track_data(&"user_name", val)
 	
-	## Optional. Resolution text supplied by the mod/broadcaster upon approval/denial of the request.
+	## Resolution text supplied by the mod/broadcaster upon approval/denial of the request.
 	@export var resolution_text: String:
 		set(val):
 			resolution_text = val
 			track_data(&"resolution_text", val)
 	
-	## Dictates whether the unban request was approved or denied. Can be the following: approved canceled denied
+	## Dictates whether the unban request was approved or denied. Can be the following. Possible values: approved, canceled, denied
 	@export var status: String:
 		set(val):
 			status = val

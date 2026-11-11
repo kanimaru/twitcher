@@ -62,7 +62,7 @@ class Event extends TwitchData:
 			broadcaster_user_name = val
 			track_data(&"broadcaster_user_name", val)
 	
-	## The stream type. Valid values are: live , playlist , watch_party , premiere , rerun .
+	## The stream type. Valid values are: live, playlist, watch_party, premiere, rerun.
 	@export var type: String:
 		set(val):
 			type = val

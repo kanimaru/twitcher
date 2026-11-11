@@ -11,7 +11,7 @@ class_name TwitchESChannelGuestStarSettingsUpdate
 ## #/components/schemas/ChannelGuestStarSettingsUpdateCondition
 class Condition extends TwitchData:
 
-	## The broadcaster user ID of the channel hosting the Guest Star Session
+	## The broadcaster user ID for the channel you want to receive Guest Star settings update notifications for.
 	@export var broadcaster_user_id: String:
 		set(val):
 			broadcaster_user_id = val
@@ -83,7 +83,7 @@ class Event extends TwitchData:
 			is_browser_source_audio_enabled = val
 			track_data(&"is_browser_source_audio_enabled", val)
 	
-	## This setting determines how the guests within a session should be laid out within a group browser source. Can be one of the following values: tiled — All live guests are tiled within the browser source with the same size. screenshare — All live guests are tiled within the browser source with the same size. If there is an active screen share, it is sized larger than the other guests. horizontal_top — Indicates the group layout will contain all participants in a top-aligned horizontal stack. horizontal_bottom — Indicates the group layout will contain all participants in a bottom-aligned horizontal stack. vertical_left — Indicates the group layout will contain all participants in a left-aligned vertical stack. vertical_right — Indicates the group layout will contain all participants in a right-aligned vertical stack.
+	## This setting determines how the guests within a session should be laid out within a group browser source. Possible values: tiled: All live guests are tiled within the browser source with the same size., screenshare: All live guests are tiled within the browser source with the same size. If there is an active screen share, it is sized larger than the other guests., horizontal_top: Indicates the group layout will contain all participants in a top-aligned horizontal stack., horizontal_bottom: Indicates the group layout will contain all participants in a bottom-aligned horizontal stack., vertical_left: Indicates the group layout will contain all participants in a left-aligned vertical stack., vertical_right: Indicates the group layout will contain all participants in a right-aligned vertical stack.
 	@export var group_layout: String:
 		set(val):
 			group_layout = val

@@ -56,7 +56,7 @@ class Event extends TwitchData:
 			user_name = val
 			track_data(&"user_name", val)
 	
-	## The user's email address. The event includes the user's email address only if the app used to request this event type includes the user:read:email scope for the user; otherwise, the field is set to an empty string. See Create EventSub Subscription .
+	## The user's email address. The event includes the user's email address only if the app used to request this event type includes the user:read:email scope for the user; otherwise, the field is set to an empty string. See Create EventSub Subscription.
 	@export var email: String:
 		set(val):
 			email = val
