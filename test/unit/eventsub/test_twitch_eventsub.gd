@@ -65,12 +65,10 @@ func _await_session(eventsub: TwitchEventsub, session_id: String) -> bool:
 		return eventsub.session != null and eventsub.session.id == session_id, TIMEOUT)
 
 
-## A URL nobody listens on, so connecting to it fails right away.
+## A URL whose connection fails right away. A refused loopback port isn't used: on Windows
+## Godot needs about 30 s to give up on it. [code].invalid[/code] never resolves (RFC 2606).
 func _dead_url() -> String:
-	var server: WebsocketTestServer = _make_server()
-	var url: String = server.url()
-	server.stop()
-	return url
+	return "ws://dead.invalid:80"
 
 
 func _subscribe_follows(eventsub: TwitchEventsub, count: int) -> void:
