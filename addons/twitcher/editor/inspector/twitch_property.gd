@@ -14,11 +14,17 @@ func _init(k: String, default_val: Variant = "") -> void:
 
 func _add_property():
 	if not ProjectSettings.has_setting(key):
+		# The editor loads scripts on worker threads. Announcing a new setting
+		# from there updates the window title and deadlocks the editor.
+		if OS.get_thread_caller_id() != OS.get_main_thread_id():
+			return
 		ProjectSettings.set_setting(key, default_value);
 	ProjectSettings.set_initial_value(key, default_value);
 
 
 func get_val() -> Variant:
+	if not ProjectSettings.has_setting(key):
+		return default_value
 	return ProjectSettings.get_setting_with_override(key);
 
 
@@ -27,7 +33,8 @@ func set_val(val) -> void:
 
 
 func basic() -> TwitchProperty:
-	ProjectSettings.set_as_basic(key, true);
+	if ProjectSettings.has_setting(key):
+		ProjectSettings.set_as_basic(key, true);
 	return self;
 
 
@@ -82,6 +89,8 @@ func as_global_save(file_types: String = "") -> TwitchProperty:
 
 
 func _add_type_def(type: int, hint: int, hint_string: Variant) -> TwitchProperty:
+	if not ProjectSettings.has_setting(key):
+		return self
 	ProjectSettings.add_property_info({
 	   "name": key,
 	   "type": type,
