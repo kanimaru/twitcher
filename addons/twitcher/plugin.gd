@@ -36,6 +36,7 @@ const TwitchBotInspector = preload("uid://d2m042af2shx8")
 const TWITCHER_EDITOR_SCOPES = preload("uid://cgqldyna2cv5h")
 const TWITCH_REWARD_MANAGER = preload("uid://deqnbbm1uxpbb")
 const SETUP = preload("uid://wu1fprbhr62")
+const TwitchExportPlugin = preload("res://addons/twitcher/editor/twitch_export_plugin.gd")
 
 const LOG_DOCK_TITLE: String = "Twitcher Logs"
 
@@ -58,6 +59,7 @@ var reward_inspector: TwitchRewardInspector = TwitchRewardInspector.new()
 var encryption_inspector: EncryptionInspector = EncryptionInspector.new()
 var settings: TwitchEditorSettings = TwitchEditorSettings.new()
 var bot_inspector: TwitchBotInspector = TwitchBotInspector.new()
+var export_plugin: TwitchExportPlugin = TwitchExportPlugin.new()
 
 var current_setup_window: Node
 var current_reward_manager_window: Node
@@ -88,6 +90,7 @@ func _enter_tree():
 	add_import_plugin(gif_importer_native)
 	if is_magick_available():
 		add_import_plugin(gif_importer_imagemagick)
+	add_export_plugin(export_plugin)
 
 	if TwitchEditorSettings.show_setup_on_startup: open_setup()
 	await try_authorize_editor()
@@ -100,6 +103,7 @@ func _exit_tree():
 	remove_import_plugin(gif_importer_native)
 	if is_magick_available():
 		remove_import_plugin(gif_importer_imagemagick)
+	remove_export_plugin(export_plugin)
 
 	remove_inspector_plugin(eventsub_config_inspector)
 	remove_inspector_plugin(eventsub_inspector)
