@@ -17,7 +17,7 @@ func _add_property():
 		# The editor loads scripts on worker threads. Announcing a new setting
 		# from there updates the window title and deadlocks the editor, so the
 		# main thread registers it on its next idle frame.
-		Callable(TwitchProperty, "_register").call_deferred(key, default_value)
+		TwitchProperty._register.call_deferred(key, default_value)
 		return
 	_register(key, default_value)
 
@@ -52,7 +52,7 @@ func set_val(val) -> void:
 
 func basic() -> TwitchProperty:
 	if _is_off_main_thread():
-		Callable(TwitchProperty, "_register_basic").call_deferred(key)
+		TwitchProperty._register_basic.call_deferred(key)
 	else:
 		_register_basic(key)
 	return self;
@@ -116,7 +116,7 @@ func _add_type_def(type: int, hint: int, hint_string: Variant) -> TwitchProperty
 	   "hint_string": hint_string
 	}
 	if _is_off_main_thread():
-		Callable(TwitchProperty, "_register_info").call_deferred(info)
+		TwitchProperty._register_info.call_deferred(info)
 	else:
 		_register_info(info)
 	return self
