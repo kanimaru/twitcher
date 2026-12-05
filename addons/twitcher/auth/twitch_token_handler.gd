@@ -9,16 +9,9 @@ const VALIDATION_URL: String = "https://id.twitch.tv/oauth2/validate"
 ## (offline, timeout, 5xx) says nothing about the token and must not log the user out.
 const HTTP_UNAUTHORIZED: int = 401
 
-## Validate that the token is still valid
-var _validation_timer: Timer
 
 func _ready() -> void:
 	super._ready()
-	_validation_timer = Timer.new()
-	_validation_timer.name = &"ValidationTimer"
-	_validation_timer.wait_time = 60.0*60.0 # 1 Hour
-	_validation_timer.timeout.connect(validate_token)
-	add_child(_validation_timer)
 	validate_token()
 
 
