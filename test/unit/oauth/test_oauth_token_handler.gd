@@ -60,7 +60,8 @@ func before_each() -> void:
 	_handler.oauth_setting = setting
 	_handler.token = _token
 	_handler._http_client = _http
-	_handler._expiration_check_timer = add_child_autofree(Timer.new())
+	_handler._expiration_check_timer = add_child_autofree(
+			OAuthTokenHandler.create_expiration_check_timer())
 
 
 func _answer(response_code: int, body: String = "") -> void:
@@ -92,7 +93,57 @@ func test_a_failed_refresh_is_retried_soon(
 
 	assert_false(_handler._expiration_check_timer.is_stopped(), "a retry has to be scheduled")
 	assert_almost_eq(_handler._expiration_check_timer.time_left,
-			OAuthTokenHandler.REFRESH_RETRY_SECONDS, 1.0)
+			OAuthTokenHandler.REFRESH_RETRY_BASE_SECONDS, 1.0)
+
+
+func test_every_further_failed_refresh_waits_longer() -> void:
+	_answer(503)
+
+	await _handler.refresh_tokens()
+	await _handler.refresh_tokens()
+
+	assert_almost_eq(_handler._expiration_check_timer.time_left,
+			OAuthTokenHandler.get_refresh_retry_delay(2), 1.0)
+
+
+func test_a_successful_refresh_resets_the_retry_delay() -> void:
+	_answer(503)
+	await _handler.refresh_tokens()
+	await _handler.refresh_tokens()
+	_answer(200, JSON.stringify(
+			{"access_token": "fresh", "refresh_token": "next", "expires_in": 3600}))
+
+	await _handler.refresh_tokens()
+
+	assert_eq(_handler._failed_refreshes, 0)
+
+
+func test_the_retry_delay_doubles_up_to_its_limit() -> void:
+	assert_eq(OAuthTokenHandler.get_refresh_retry_delay(1),
+			OAuthTokenHandler.REFRESH_RETRY_BASE_SECONDS)
+	assert_eq(OAuthTokenHandler.get_refresh_retry_delay(2),
+			OAuthTokenHandler.REFRESH_RETRY_BASE_SECONDS * 2.0)
+	assert_eq(OAuthTokenHandler.get_refresh_retry_delay(100),
+			OAuthTokenHandler.MAX_REFRESH_RETRY_SECONDS)
+
+
+## Regression test: the timer repeated, so after a failed refresh it waited the whole lifetime
+## of the old token again before the next attempt.
+func test_the_expiration_check_fires_once() -> void:
+	var timer: Timer = autofree(OAuthTokenHandler.create_expiration_check_timer())
+
+	assert_true(timer.one_shot)
+
+
+func test_a_rejected_token_gets_refreshed_by_the_handler() -> void:
+	_answer(200, JSON.stringify(
+			{"access_token": "fresh", "refresh_token": "next", "expires_in": 3600}))
+	_token.changed.connect(_handler.update_expiration_check)
+
+	var retry: bool = await _token.reject("access")
+
+	assert_true(retry)
+	assert_eq(_token.get_access_token(), "fresh")
 
 
 func test_a_permanently_invalid_token_is_not_retried() -> void:
