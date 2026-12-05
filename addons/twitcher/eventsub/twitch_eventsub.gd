@@ -127,6 +127,11 @@ signal subscription_failed(subscription: TwitchEventsubConfig, reason: String)
 		ignore_message_eventsub_in_seconds = val
 		if _seen_messages != null:
 			_seen_messages.window_msec = val * 1000
+## Seconds before the first retry of a subscription that failed for a reason that can pass.
+## Doubles with every further failure.
+@export var subscribe_retry_base_delay: float = 2.0
+## Upper bound of the wait between two retries of a subscription.
+@export var max_subscribe_retry_delay: float = 60.0
 
 var _client: WebsocketClient = WebsocketClient.new()
 var _test_client : WebsocketClient = WebsocketClient.new()
@@ -338,7 +343,7 @@ func _add_action(sub: TwitchEventsubConfig, subscribe: bool) -> void:
 
 ## Refer to https://dev.twitch.tv/docs/eventsub/eventsub-subscription-types/
 ## for details on which API versions are available and which conditions are required.
-func _subscribe(subscription: TwitchEventsubConfig) -> String:
+func _subscribe(subscription: TwitchEventsubConfig, attempt: int = 0) -> String:
 	var event_name: StringName = subscription.definition.value
 	var version: StringName = subscription.definition.version
 	var conditions: Dictionary = subscription.get_conditions()
@@ -355,24 +360,27 @@ func _subscribe(subscription: TwitchEventsubConfig) -> String:
 	_log.d("Do subscribe: %s" % event_name)
 
 	var eventsub_response = await api.create_eventsub_subscription(data)
+	var response_code: int = eventsub_response.response.response_code
 
-	if eventsub_response.response.response_code == 401:
+	if response_code == 401:
 		var reason: String = "Missing authentication for eventsub. The token got not authenticated yet. Please login!"
 		_log.e("Subscription failed for '%s': %s" % [data.type, reason])
 		subscription_failed.emit(subscription, reason)
-		_client.close(3000, "Missing Authentication")
+		_retry_subscription(subscription, attempt)
 		return ""
-	elif eventsub_response.response.response_code == 403:
+	elif response_code == 403:
 		var reason: String = "The token is missing proper scopes. [url='%s']Please check documentation[/url]!" % subscription.definition.documentation_link
 		_log.e("Subscription failed for '%s': %s" % [data.type, reason])
 		_log.d(eventsub_response.response.response_data.get_string_from_utf8())
 		subscription_failed.emit(subscription, reason)
-		_client.close(3003, "Missing Authorization")
 		return ""
-	if eventsub_response.response.response_code < 200 || eventsub_response.response.response_code >= 300:
-		var reason: String = "Unknown error %s: %s" % [eventsub_response.response.response_code, eventsub_response.response.response_data.get_string_from_utf8()]
+	if response_code < 200 or response_code >= 300:
+		var reason: String = "Unknown error %s: %s" % [response_code,
+				eventsub_response.response.response_data.get_string_from_utf8()]
 		_log.e("Subscription failed for '%s'. %s" % [data.type, reason])
 		subscription_failed.emit(subscription, reason)
+		if _is_temporary_failure(response_code):
+			_retry_subscription(subscription, attempt)
 		return ""
 	elif eventsub_response.response.response_data.is_empty():
 		subscription_failed.emit(subscription, "Twitch responded without any subscription data.")
@@ -384,6 +392,28 @@ func _subscribe(subscription: TwitchEventsubConfig) -> String:
 	subscription.id = subscription_id
 	subscription_created.emit(subscription)
 	return subscription_id
+
+
+## Subscribes again after a growing delay, as long as the session that failed is still the
+## current one. A new session subscribes to everything on its own.
+func _retry_subscription(subscription: TwitchEventsubConfig, attempt: int) -> void:
+	var failed_session: Session = session
+	if failed_session == null or not is_inside_tree():
+		return
+	var delay: float = get_subscribe_retry_delay(attempt)
+	_log.i("Retry subscription to '%s' in %s seconds." % [
+			subscription.definition.get_readable_name(), delay])
+	var timer: Timer = Timer.new()
+	timer.one_shot = true
+	timer.ignore_time_scale = true
+	timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(timer)
+	timer.start(delay)
+	await timer.timeout
+	timer.queue_free()
+	if session != failed_session or not _subscriptions.has(subscription):
+		return
+	_subscribe(subscription, attempt + 1)
 
 
 ## Unsubscribes from an eventsub in case of an error returns false
@@ -523,6 +553,15 @@ func _discard_pending_handover() -> void:
 
 func _message_is_to_old(timestamp: int) -> bool:
 	return timestamp < Time.get_unix_time_from_system() - ignore_message_eventsub_in_seconds
+
+
+## Seconds to wait before retrying a subscription after [param attempt] earlier retries.
+func get_subscribe_retry_delay(attempt: int) -> float:
+	return minf(subscribe_retry_base_delay * pow(2.0, attempt), max_subscribe_retry_delay)
+
+
+func _is_temporary_failure(response_code: int) -> bool:
+	return response_code == 0 or response_code == 429 or response_code >= 500
 
 
 func get_client() -> WebsocketClient:

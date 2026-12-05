@@ -34,6 +34,9 @@ const CHECKED_ROOTS: PackedStringArray = [
 	"res://test/unit/helpers/test_twitcher_test.gd",
 	"res://addons/twitcher/editor/inspector/twitch_default_user_source.gd",
 	"res://test/unit/editor/inspector/",
+	"res://test/unit/oauth/test_oauth_token.gd",
+	"res://test/unit/oauth/test_oauth_token_handler.gd",
+	"res://test/unit/generated/test_twitch_api.gd",
 ]
 
 const MAX_COLUMNS: int = 99
