@@ -60,7 +60,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 
 func request(path: String, method: int, body: Variant = "", content_type: String = "", error_count: int = 0) -> BufferedHTTPClient.ResponseData:
-	var access_token: String = await token.get_access_token()
+	var access_token: String = token.get_access_token()
 	var header : Dictionary = {
 		"Authorization": "Bearer %s" % [access_token],
 		"Client-ID": oauth_setting.client_id
@@ -86,7 +86,7 @@ func request(path: String, method: int, body: Variant = "", content_type: String
 	match res.response_code:
 		401:
 			_log.i("'%s' rejected the access token. Refresh token." % path)
-			if await _refresh_rejected_token(access_token):
+			if await token.reject(access_token):
 				return await retry(req, res, path, method, body, content_type, error_count + 1)
 			unauthenticated.emit()
 		403:
@@ -110,16 +110,6 @@ func retry(request: BufferedHTTPClient.RequestData,
 		var empty_response: BufferedHTTPClient.ResponseData = client.empty_response(request)
 		empty_response.response_code = response.response_code
 		return empty_response
-
-
-## Lets the token handler refresh a token Twitch rejected. Returns true when another access token
-## is available to retry with.
-func _refresh_rejected_token(rejected_access_token: String) -> bool:
-	if token.get_access_token() == rejected_access_token and not token.is_requesting:
-		token.mark_expired()
-	if token.is_requesting:
-		await token.request_finished
-	return token.is_token_valid() and token.get_access_token() != rejected_access_token
 
 
 func _handle_error(method_name: String, response: BufferedHTTPClient.ResponseData) -> void:

@@ -7,6 +7,9 @@ extends TwitcherTest
 
 ## Answers the requests in order with [member response_codes], the last one repeats.
 class FakeHttpClient extends BufferedHTTPClient:
+	## Emitted while a request is on its way, before it gets answered.
+	signal request_sent
+
 	var response_codes: Array[int] = []
 	var authorizations: PackedStringArray = []
 
@@ -23,6 +26,7 @@ class FakeHttpClient extends BufferedHTTPClient:
 
 
 	func wait_for_request(request_data: RequestData) -> ResponseData:
+		request_sent.emit()
 		var response: ResponseData = ResponseData.new()
 		response.request_data = request_data
 		var index: int = mini(authorizations.size(), response_codes.size()) - 1
@@ -120,11 +124,13 @@ func test_a_forbidden_request_returns_right_away() -> void:
 	assert_signal_not_emitted(_api, "unauthenticated")
 
 
-func test_a_token_refreshed_in_the_meantime_is_not_refreshed_again() -> void:
-	_token._access_token = "fresh"
+func test_a_request_rejected_after_another_refresh_retries_with_the_new_token() -> void:
+	_http.response_codes = [401, 200]
+	_http.request_sent.connect(func() -> void: _token._access_token = "fresh", CONNECT_ONE_SHOT)
 	watch_signals(_token)
 
-	var retry: bool = await _api._refresh_rejected_token("rejected")
+	var response: BufferedHTTPClient.ResponseData = await _request()
 
-	assert_true(retry)
-	assert_signal_not_emitted(_token, "changed")
+	assert_eq(response.response_code, 200)
+	assert_eq(_http.authorizations, PackedStringArray(["Bearer rejected", "Bearer fresh"]))
+	assert_signal_not_emitted(_token, "changed", "the new token must not be refreshed again")

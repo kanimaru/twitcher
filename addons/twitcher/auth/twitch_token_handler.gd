@@ -55,7 +55,7 @@ func validate_token(access_token: String = "") -> BufferedHTTPClient.ResponseDat
 func revoke_token() -> void:
 	var request = _http_client.request("https://id.twitch.tv/oauth2/revoke", HTTPClient.METHOD_POST,
 		{ "Content-Type": "application/x-www-form-urlencoded" },
-		"client_id=%s&token=%s" % [oauth_setting.client_id, await token.get_access_token()])
+		"client_id=%s&token=%s" % [oauth_setting.client_id, token.get_access_token()])
 	var response: BufferedHTTPClient.ResponseData = await _http_client.wait_for_request(request)
 	if response.error:
 		var response_message = response.response_data.get_string_from_utf8()
