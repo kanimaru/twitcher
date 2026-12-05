@@ -103,7 +103,10 @@ signal subscription_failed(subscription: TwitchEventsubConfig, reason: String)
 
 ## The api used to create the subscriptions (Can be empty will automatically look for first [TwitchAPI] in the
 ## scene tree)
-@export var api: TwitchAPI
+@export var api: TwitchAPI:
+	set(val):
+		api = val
+		_watch_token()
 ## All subscriptions this eventsub should subscribe to
 @export var _subscriptions: Array[TwitchEventsubConfig] = []
 ## Live twitch server you don't need to touch it except you want to implement a proxy in between for example
@@ -127,10 +130,10 @@ signal subscription_failed(subscription: TwitchEventsubConfig, reason: String)
 		ignore_message_eventsub_in_seconds = val
 		if _seen_messages != null:
 			_seen_messages.window_msec = val * 1000
-## Seconds before the first retry of a subscription that failed for a reason that can pass.
-## Doubles with every further failure.
+## Seconds before subscriptions that failed for a reason that can pass are tried again. Doubles
+## with every further failure.
 @export var subscribe_retry_base_delay: float = 2.0
-## Upper bound of the wait between two retries of a subscription.
+## Upper bound of the wait between two attempts to subscribe.
 @export var max_subscribe_retry_delay: float = 60.0
 
 var _client: WebsocketClient = WebsocketClient.new()
@@ -158,20 +161,27 @@ var _should_connect: bool
 ## gracefull handover
 var _swap_over_process: bool
 
-## queues the actions that should be executed when the connection is established
-var _action_stack: Array[SubscriptionAction]
-var _executing_action_stack: bool
 ## Increased on every reconnect without subscriptions
 var _empty_connections: int
 
-## Determines the action that the subscription should do
-class SubscriptionAction extends RefCounted:
-	var subscribe: bool
-	var subscription: TwitchEventsubConfig
-
-	func _to_string() -> String:
-		return "%s %s" % [("Subscribe to" if subscribe else "Unsubscribe from"), subscription.definition.get_readable_name()]
-
+## [member _subscriptions] is what should be delivered, these track what Twitch delivers. A
+## subscription that is in none of them gets subscribed by [method _sync_subscriptions].
+## Subscription ids Twitch confirmed for the current session.
+var _active_subscriptions: Dictionary[TwitchEventsubConfig, String] = {}
+## Subscriptions with a request on its way to Twitch.
+var _pending_subscriptions: Dictionary[TwitchEventsubConfig, bool] = {}
+## Subscriptions Twitch refused for a reason that only a new token or session can change, like
+## missing scopes or an invalid condition.
+var _refused_subscriptions: Dictionary[TwitchEventsubConfig, bool] = {}
+## Counts the sessions that started without subscriptions. A handover keeps the count, Twitch
+## moves the subscriptions along. Answers that arrive for an older session get dropped.
+var _session_generation: int
+## Failed attempts to subscribe in a row, for the delay of the next one.
+var _failed_syncs: int
+## Syncs the subscriptions again after a failure that can pass.
+var _sync_timer: Timer
+## The token whose next access token lets refused subscriptions try again.
+var _watched_token: OAuthToken
 
 func _init() -> void:
 	_client.connection_url = eventsub_live_server_url
@@ -187,6 +197,13 @@ func _ready() -> void:
 		_test_client.name = "Websocket Client Test"
 		add_child(_test_client)
 	if api == null: api = TwitchAPI.instance
+	_sync_timer = Timer.new()
+	_sync_timer.name = "SubscriptionRetry"
+	_sync_timer.one_shot = true
+	_sync_timer.ignore_time_scale = true
+	_sync_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_sync_timer.timeout.connect(_sync_subscriptions)
+	add_child(_sync_timer)
 
 
 func _enter_tree() -> void:
@@ -239,20 +256,16 @@ func wait_for_session_established() -> void:
 	if session == null: await session_id_received
 
 
+## The subscriptions get sent once the welcome arrived, see [method _start_session].
 func _on_connection_established() -> void:
-	if not _swap_over_process:
-		_action_stack.clear()
-		if _subscriptions.is_empty(): _empty_connections += 1
-		if _empty_connections >= 3:
-			_empty_connections = 0
-			_log.e("Stopped eventsub cause of no subscription.")
-			close_connection()
-			return
-
-		# Resubscribe
-		_log.i("Connection established -> resubscribe to: [%s]" % [_subscriptions])
-		for sub in _subscriptions: _add_action(sub, true)
-	_execute_action_stack()
+	if _swap_over_process:
+		return
+	if _subscriptions.is_empty():
+		_empty_connections += 1
+	if _empty_connections >= 3:
+		_empty_connections = 0
+		_log.e("Stopped eventsub cause of no subscription.")
+		close_connection()
 
 
 func _on_connection_closed(source: WebsocketClient) -> void:
@@ -289,8 +302,8 @@ func close_connection() -> void:
 func subscribe(eventsub_config: TwitchEventsubConfig) -> void:
 	_log.i("Subscribe to %s" % eventsub_config.definition.get_readable_name())
 	_subscriptions.append(eventsub_config)
-	_add_action(eventsub_config, true)
 	_empty_connections = 0
+	_sync_subscriptions()
 
 
 ## Returns a list of subscriptions of the given type or empty if none.
@@ -309,117 +322,197 @@ func has_subscription(eventsub_definition: TwitchEventsubDefinition, condition: 
 	return false
 
 
-## Remove a subscription
+## Remove a subscription. One that Twitch delivers gets deleted there, one that is still on its
+## way gets deleted once Twitch confirmed it.
 func unsubscribe(eventsub_config: TwitchEventsubConfig) -> void:
 	_subscriptions.erase(eventsub_config)
-	_add_action(eventsub_config, false)
+	_refused_subscriptions.erase(eventsub_config)
+	if not _active_subscriptions.has(eventsub_config):
+		return
+	var subscription_id: String = _active_subscriptions[eventsub_config]
+	_active_subscriptions.erase(eventsub_config)
+	_unsubscribe(subscription_id)
 
 
-## Process the queue of actions until its empty
-func _execute_action_stack() -> void:
-	if _executing_action_stack: return
-	await wait_for_session_established()
-	_log.d("Execute actions [%s]" % [_action_stack])
-	_executing_action_stack = true
-	while not _action_stack.is_empty():
-		var action = _action_stack.pop_back()
-		var sub: TwitchEventsubConfig = action.subscription
-		if action.subscribe:
-			_subscribe(sub)
-		else:
-			_unsubscribe(sub)
-	_executing_action_stack = false
+## True when Twitch confirmed [param eventsub_config] for the current session, so its events
+## arrive.
+func is_listening(eventsub_config: TwitchEventsubConfig) -> bool:
+	return session != null and _active_subscriptions.has(eventsub_config)
 
 
-## Adds a subscribe or unsubscribe action to the queue
-func _add_action(sub: TwitchEventsubConfig, subscribe: bool) -> void:
-	var sub_action: TwitchEventsub.SubscriptionAction = SubscriptionAction.new()
-	sub_action.subscription = sub
-	sub_action.subscribe = subscribe
-	_action_stack.append(sub_action)
-	_log.d("Add subscribe action: %s" % sub.definition.get_readable_name())
-	_execute_action_stack()
+## Seconds to wait before subscribing again after [param failures] earlier failed attempts.
+func get_subscribe_retry_delay(failures: int) -> float:
+	return minf(subscribe_retry_base_delay * pow(2.0, failures), max_subscribe_retry_delay)
+
+
+## A session that started from scratch has no subscriptions at Twitch yet.
+func _start_session() -> void:
+	_session_generation += 1
+	_active_subscriptions.clear()
+	_pending_subscriptions.clear()
+	_refused_subscriptions.clear()
+	_reset_retries()
+	_log.i("Session started -> subscribe to: [%s]" % [_subscriptions])
+	_sync_subscriptions()
+
+
+## Subscribes to everything in [member _subscriptions] that Twitch doesn't deliver yet, isn't
+## asked for already and wasn't refused.
+func _sync_subscriptions() -> void:
+	_watch_token()
+	if session == null or api == null:
+		return
+	for subscription: TwitchEventsubConfig in _subscriptions.duplicate():
+		if _needs_subscribing(subscription):
+			_subscribe(subscription)
+
+
+func _needs_subscribing(subscription: TwitchEventsubConfig) -> bool:
+	return not _active_subscriptions.has(subscription) \
+			and not _pending_subscriptions.has(subscription) \
+			and not _refused_subscriptions.has(subscription)
+
+
+## Syncs again after a growing delay. One timer covers every failed subscription.
+func _schedule_sync() -> void:
+	if _sync_timer == null or not _sync_timer.is_inside_tree() or not _sync_timer.is_stopped():
+		return
+	var delay: float = get_subscribe_retry_delay(_failed_syncs)
+	_failed_syncs += 1
+	_log.i("Subscribe again in %s seconds." % delay)
+	_sync_timer.start(delay)
+
+
+func _reset_retries() -> void:
+	_failed_syncs = 0
+	if _sync_timer != null:
+		_sync_timer.stop()
+
+
+## Follows the token of [member api], its next access token can fix refused subscriptions.
+func _watch_token() -> void:
+	var token: OAuthToken = api.token if api != null else null
+	if token == _watched_token:
+		return
+	if _watched_token != null and _watched_token.authorized.is_connected(_on_token_authorized):
+		_watched_token.authorized.disconnect(_on_token_authorized)
+	_watched_token = token
+	if token != null:
+		token.authorized.connect(_on_token_authorized)
+
+
+## A new access token may carry the scopes that were missing, or replace one that got rejected.
+func _on_token_authorized() -> void:
+	_refused_subscriptions.clear()
+	_reset_retries()
+	_sync_subscriptions()
+
+
+## Twitch stopped delivering a subscription. It gets subscribed again, when the reason stays the
+## attempt fails and says why.
+func _on_subscription_revoked(subscription_id: String) -> void:
+	for subscription: TwitchEventsubConfig in _active_subscriptions.keys():
+		if _active_subscriptions[subscription] == subscription_id:
+			_active_subscriptions.erase(subscription)
+	_sync_subscriptions()
 
 
 ## Refer to https://dev.twitch.tv/docs/eventsub/eventsub-subscription-types/
 ## for details on which API versions are available and which conditions are required.
-func _subscribe(subscription: TwitchEventsubConfig, attempt: int = 0) -> String:
-	var event_name: StringName = subscription.definition.value
-	var version: StringName = subscription.definition.version
-	var conditions: Dictionary = subscription.get_conditions()
-
-	var data : TwitchCreateEventSubSubscription.Body = TwitchCreateEventSubSubscription.Body.new()
-	var transport : TwitchCreateEventSubSubscription.BodyTransport = TwitchCreateEventSubSubscription.BodyTransport.new()
-	data.type = event_name
-	data.version = version
-	data.condition = conditions
+func _subscribe(subscription: TwitchEventsubConfig) -> String:
+	var generation: int = _session_generation
+	_pending_subscriptions[subscription] = true
+	var data: TwitchCreateEventSubSubscription.Body = TwitchCreateEventSubSubscription.Body.new()
+	var transport: TwitchCreateEventSubSubscription.BodyTransport = \
+			TwitchCreateEventSubSubscription.BodyTransport.new()
+	data.type = subscription.definition.value
+	data.version = subscription.definition.version
+	data.condition = subscription.get_conditions()
 	data.transport = transport
 	transport.method = "websocket"
 	transport.session_id = session.id
 
-	_log.d("Do subscribe: %s" % event_name)
+	_log.d("Do subscribe: %s" % data.type)
+	var eventsub_response: TwitchCreateEventSubSubscription.Response = \
+			await api.create_eventsub_subscription(data)
+	if generation != _session_generation:
+		# The session is gone and its subscriptions with it, the new one subscribes on its own.
+		return ""
+	_pending_subscriptions.erase(subscription)
 
-	var eventsub_response = await api.create_eventsub_subscription(data)
-	var response_code: int = eventsub_response.response.response_code
+	var response: BufferedHTTPClient.ResponseData = eventsub_response.response
+	var subscription_id: String = _read_subscription_id(response)
+	if subscription_id.is_empty():
+		_on_subscribe_failed(subscription, response)
+		return ""
+	if not _subscriptions.has(subscription):
+		_log.d("'%s' got removed while subscribing, unsubscribe." % data.type)
+		_unsubscribe(subscription_id)
+		return ""
 
-	if response_code == 401:
-		var reason: String = "Missing authentication for eventsub. The token got not authenticated yet. Please login!"
-		_log.e("Subscription failed for '%s': %s" % [data.type, reason])
-		subscription_failed.emit(subscription, reason)
-		_retry_subscription(subscription, attempt)
-		return ""
-	elif response_code == 403:
-		var reason: String = "The token is missing proper scopes. [url='%s']Please check documentation[/url]!" % subscription.definition.documentation_link
-		_log.e("Subscription failed for '%s': %s" % [data.type, reason])
-		_log.d(eventsub_response.response.response_data.get_string_from_utf8())
-		subscription_failed.emit(subscription, reason)
-		return ""
-	if response_code < 200 or response_code >= 300:
-		var reason: String = "Unknown error %s: %s" % [response_code,
-				eventsub_response.response.response_data.get_string_from_utf8()]
-		_log.e("Subscription failed for '%s'. %s" % [data.type, reason])
-		subscription_failed.emit(subscription, reason)
-		if _is_temporary_failure(response_code):
-			_retry_subscription(subscription, attempt)
-		return ""
-	elif eventsub_response.response.response_data.is_empty():
-		subscription_failed.emit(subscription, "Twitch responded without any subscription data.")
-		return ""
 	_log.i("Now listening to '%s' events." % data.type)
-
-	var result = JSON.parse_string(eventsub_response.response.response_data.get_string_from_utf8())
-	var subscription_id = result.data[0].id
 	subscription.id = subscription_id
+	_active_subscriptions[subscription] = subscription_id
+	_reset_retries()
 	subscription_created.emit(subscription)
 	return subscription_id
 
 
-## Subscribes again after a growing delay, as long as the session that failed is still the
-## current one. A new session subscribes to everything on its own.
-func _retry_subscription(subscription: TwitchEventsubConfig, attempt: int) -> void:
-	var failed_session: Session = session
-	if failed_session == null or not is_inside_tree():
-		return
-	var delay: float = get_subscribe_retry_delay(attempt)
-	_log.i("Retry subscription to '%s' in %s seconds." % [
-			subscription.definition.get_readable_name(), delay])
-	var timer: Timer = Timer.new()
-	timer.one_shot = true
-	timer.ignore_time_scale = true
-	timer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(timer)
-	timer.start(delay)
-	await timer.timeout
-	timer.queue_free()
-	if session != failed_session or not _subscriptions.has(subscription):
-		return
-	_subscribe(subscription, attempt + 1)
+## The id of the subscription Twitch created, empty when it created none.
+func _read_subscription_id(response: BufferedHTTPClient.ResponseData) -> String:
+	if response.response_code < 200 or response.response_code >= 300:
+		return ""
+	var result: Variant = JSON.parse_string(response.response_data.get_string_from_utf8())
+	if typeof(result) != TYPE_DICTIONARY or typeof(result.get("data")) != TYPE_ARRAY:
+		return ""
+	var created: Array = result["data"]
+	if created.is_empty() or typeof(created[0]) != TYPE_DICTIONARY:
+		return ""
+	return str(created[0].get("id", ""))
 
 
-## Unsubscribes from an eventsub in case of an error returns false
-func _unsubscribe(subscription: TwitchEventsubConfig) -> bool:
-	var response = await api.delete_eventsub_subscription(subscription.id)
-	return response.error || response.response_code != 200
+## Reports why a subscription failed and either retries it later or leaves it until the token or
+## session changes.
+func _on_subscribe_failed(subscription: TwitchEventsubConfig,
+		response: BufferedHTTPClient.ResponseData) -> void:
+	var reason: String = _get_failure_reason(subscription, response)
+	_log.e("Subscription failed for '%s': %s" % [subscription.definition.value, reason])
+	_log.d(response.response_data.get_string_from_utf8())
+	subscription_failed.emit(subscription, reason)
+	if _is_retryable_failure(response.response_code):
+		_schedule_sync()
+	else:
+		_refused_subscriptions[subscription] = true
+
+
+func _get_failure_reason(subscription: TwitchEventsubConfig,
+		response: BufferedHTTPClient.ResponseData) -> String:
+	match response.response_code:
+		401:
+			return "Missing authentication for eventsub. The token got not authenticated yet. " \
+					+ "Please login!"
+		403:
+			return ("The token is missing proper scopes. "
+					+ "[url='%s']Please check documentation[/url]!") \
+					% subscription.definition.documentation_link
+	if response.response_code >= 200 and response.response_code < 300:
+		return "Twitch responded without any subscription data."
+	return "Unknown error %s: %s" % [response.response_code,
+			response.response_data.get_string_from_utf8()]
+
+
+## Failures that can pass on their own: offline, an expired token that gets refreshed, rate
+## limits and server errors. Missing scopes and invalid requests need the user.
+func _is_retryable_failure(response_code: int) -> bool:
+	return response_code == 0 or response_code == 401 or response_code == 429 \
+			or response_code >= 500
+
+
+## Deletes a subscription at Twitch, returns true when it's gone.
+func _unsubscribe(subscription_id: String) -> bool:
+	var response: BufferedHTTPClient.ResponseData = \
+			await api.delete_eventsub_subscription(subscription_id)
+	return response.response_code >= 200 and response.response_code < 300
 
 
 ## Connects the signals of a client that carries the session, [param client] is bound to tell
@@ -457,13 +550,17 @@ func _data_received(data : PackedByteArray, source: WebsocketClient) -> void:
 			# During a handover only the welcome of the new connection counts.
 			if _swap_over_process and source != _swap_over_client:
 				return
-			if source == _swap_over_client:
+			# Twitch moves the subscriptions to the connection of a handover.
+			var is_handover: bool = source == _swap_over_client
+			if is_handover:
 				_complete_handover()
 			var welcome_message: TwitchWelcomeMessage = TwitchWelcomeMessage.new(message_json)
 			session = welcome_message.payload.session
 			session_id_received.emit(session.id)
 			_log.i("Session established %s" % session.id)
 			message_received.emit(welcome_message)
+			if not is_handover:
+				_start_session()
 		"session_keepalive":
 			# Notification from server that the connection is still alive
 			var keep_alive_message: TwitchKeepaliveMessage = TwitchKeepaliveMessage.new(message_json)
@@ -478,6 +575,7 @@ func _data_received(data : PackedByteArray, source: WebsocketClient) -> void:
 			message_received.emit(revocation_message)
 			events_revoked.emit(revocation_message.payload.subscription.type,
 				revocation_message.payload.subscription.status)
+			_on_subscription_revoked(revocation_message.payload.subscription.id)
 		"notification":
 			var notification_message: TwitchNotificationMessage = TwitchNotificationMessage.new(message_json)
 			message_received.emit(notification_message)
@@ -553,15 +651,6 @@ func _discard_pending_handover() -> void:
 
 func _message_is_to_old(timestamp: int) -> bool:
 	return timestamp < Time.get_unix_time_from_system() - ignore_message_eventsub_in_seconds
-
-
-## Seconds to wait before retrying a subscription after [param attempt] earlier retries.
-func get_subscribe_retry_delay(attempt: int) -> float:
-	return minf(subscribe_retry_base_delay * pow(2.0, attempt), max_subscribe_retry_delay)
-
-
-func _is_temporary_failure(response_code: int) -> bool:
-	return response_code == 0 or response_code == 429 or response_code >= 500
 
 
 func get_client() -> WebsocketClient:

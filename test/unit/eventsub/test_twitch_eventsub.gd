@@ -1,7 +1,7 @@
 ## Tests for [TwitchEventsub].
 ##
-## Subscribing only appends to the subscription list and queues an action that
-## waits for a session, so the list itself is observable without a connection.
+## Subscribing appends to the subscription list, the request to Twitch waits for a
+## session, so the list itself is observable without a connection.
 ##
 ## Everything about the connection runs against [WebsocketTestServer] instances
 ## on the loopback interface, which play Twitch by sending [EventsubMessages].
@@ -9,23 +9,40 @@
 extends TwitcherTest
 
 
-## Answers every subscription with [member response_code] instead of asking Twitch.
+## Answers every subscription with [member response_code] after [member answer_delay] seconds
+## instead of asking Twitch. Created subscriptions get the ids [code]subscription-1[/code],
+## [code]subscription-2[/code] and so on.
 class FakeApi extends TwitchAPI:
 	var response_code: int = 200
+	var answer_delay: float = 0.0
 	var subscribed_sessions: PackedStringArray = []
+	var deleted_ids: PackedStringArray = []
 
 
 	func create_eventsub_subscription(body: TwitchCreateEventSubSubscription.Body) \
 			-> TwitchCreateEventSubSubscription.Response:
 		subscribed_sessions.append(body.transport.session_id)
 		var response: BufferedHTTPClient.ResponseData = BufferedHTTPClient.ResponseData.new()
+		if answer_delay > 0.0:
+			var tree: SceneTree = Engine.get_main_loop()
+			await tree.create_timer(answer_delay).timeout
 		response.response_code = response_code
 		if response_code == 200:
-			response.response_data = "{\"data\": [{\"id\": \"subscription\"}]}".to_utf8_buffer()
+			var created: Dictionary = {"data": [
+				{"id": "subscription-%d" % subscribed_sessions.size()},
+			]}
+			response.response_data = JSON.stringify(created).to_utf8_buffer()
 		var result: TwitchCreateEventSubSubscription.Response = \
 				TwitchCreateEventSubSubscription.Response.new()
 		result.response = response
 		return result
+
+
+	func delete_eventsub_subscription(id: String) -> BufferedHTTPClient.ResponseData:
+		deleted_ids.append(id)
+		var response: BufferedHTTPClient.ResponseData = BufferedHTTPClient.ResponseData.new()
+		response.response_code = 204
+		return response
 
 ## Upper bound for anything that needs the network, generous for slow CI runners.
 const TIMEOUT: float = 3.0
@@ -453,7 +470,7 @@ func test_a_paused_game_keeps_the_session_and_its_events() -> void:
 #endregion
 
 
-#region Failed subscriptions
+#region Subscriptions
 
 ## An eventsub connected to [param server] that subscribes through a [FakeApi] answering with
 ## [param response_code] and retries right away.
@@ -462,15 +479,165 @@ func _make_subscribing_eventsub(
 	var eventsub: TwitchEventsub = await _make_connected_eventsub(server)
 	var api: FakeApi = autofree(FakeApi.new())
 	api.response_code = response_code
+	api.token = OAuthToken.new()
 	eventsub.api = api
 	eventsub.subscribe_retry_base_delay = 0.01
 	eventsub.max_subscribe_retry_delay = 0.01
 	return eventsub
 
 
-func _subscriptions_sent(eventsub: TwitchEventsub) -> int:
-	return (eventsub.api as FakeApi).subscribed_sessions.size()
+func _api(eventsub: TwitchEventsub) -> FakeApi:
+	return eventsub.api as FakeApi
 
+
+func _subscriptions_sent(eventsub: TwitchEventsub) -> int:
+	return _api(eventsub).subscribed_sessions.size()
+
+
+func _await_sent(eventsub: TwitchEventsub, count: int) -> bool:
+	return await wait_until(func() -> bool: return _subscriptions_sent(eventsub) >= count, TIMEOUT)
+
+
+func _await_created(eventsub: TwitchEventsub, count: int) -> bool:
+	return await wait_until(func() -> bool:
+		return get_signal_emit_count(eventsub, "subscription_created") >= count, TIMEOUT)
+
+
+## Gives the access token a new value, which is what a refresh or a login does.
+func _authorize(eventsub: TwitchEventsub) -> void:
+	_api(eventsub).token._access_token = "new %d" % Time.get_ticks_usec()
+
+
+func test_a_subscription_is_sent_once_the_session_started() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 200)
+	watch_signals(eventsub)
+
+	_subscribe_follows(eventsub, 1)
+
+	assert_true(await _await_created(eventsub, 1))
+	assert_true(eventsub.is_listening(eventsub.get_subscriptions()[0]))
+	assert_eq(eventsub.get_subscriptions()[0].id, "subscription-1")
+
+
+func test_nothing_is_listening_without_a_session() -> void:
+	var eventsub: TwitchEventsub = _make_eventsub()
+	_subscribe_follows(eventsub, 1)
+
+	assert_false(eventsub.is_listening(eventsub.get_subscriptions()[0]))
+
+
+func test_a_new_session_subscribes_to_everything_again() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 200)
+	watch_signals(eventsub)
+	_subscribe_follows(eventsub, 2)
+	assert_true(await _await_created(eventsub, 2))
+
+	server.broadcast(EventsubMessages.welcome("second"))
+
+	assert_true(await _await_created(eventsub, 4))
+	assert_eq(_api(eventsub).subscribed_sessions,
+			PackedStringArray(["first", "first", "second", "second"]))
+
+
+## Twitch moves the subscriptions to the new connection of a handover, subscribing again
+## would duplicate them.
+func test_a_handover_keeps_the_subscriptions() -> void:
+	var old_server: WebsocketTestServer = _make_server()
+	var new_server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(old_server, 200)
+	watch_signals(eventsub)
+	_subscribe_follows(eventsub, 1)
+	assert_true(await _await_created(eventsub, 1))
+
+	old_server.broadcast(EventsubMessages.reconnect("first", new_server.url()))
+	assert_true(await _await_peers(new_server, 1))
+	new_server.broadcast(EventsubMessages.welcome("first"))
+	assert_true(await wait_until(func() -> bool:
+		return eventsub.get_client().connection_url == old_server.url(), TIMEOUT))
+	await wait_seconds(0.1)
+
+	assert_eq(_subscriptions_sent(eventsub), 1)
+	assert_true(eventsub.is_listening(eventsub.get_subscriptions()[0]))
+
+
+## Regression test: an answer that arrived after the session changed was taken for the new
+## session, which then never subscribed it.
+func test_an_answer_for_an_old_session_is_dropped() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 200)
+	_api(eventsub).answer_delay = 0.2
+	watch_signals(eventsub)
+	_subscribe_follows(eventsub, 1)
+	assert_true(await _await_sent(eventsub, 1))
+
+	server.broadcast(EventsubMessages.welcome("second"))
+
+	assert_true(await _await_created(eventsub, 1))
+	await wait_seconds(0.3)
+	assert_eq(get_signal_emit_count(eventsub, "subscription_created"), 1)
+	assert_eq(_api(eventsub).subscribed_sessions, PackedStringArray(["first", "second"]))
+	assert_eq(eventsub.get_subscriptions()[0].id, "subscription-2")
+
+
+func test_unsubscribing_deletes_the_subscription_at_twitch() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 200)
+	watch_signals(eventsub)
+	_subscribe_follows(eventsub, 1)
+	assert_true(await _await_created(eventsub, 1))
+	var subscription: TwitchEventsubConfig = eventsub.get_subscriptions()[0]
+
+	eventsub.unsubscribe(subscription)
+
+	assert_eq(_api(eventsub).deleted_ids, PackedStringArray(["subscription-1"]))
+	assert_false(eventsub.is_listening(subscription))
+
+
+func test_a_subscription_removed_while_subscribing_gets_deleted() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 200)
+	_api(eventsub).answer_delay = 0.1
+	watch_signals(eventsub)
+	_subscribe_follows(eventsub, 1)
+	assert_true(await _await_sent(eventsub, 1))
+
+	eventsub.unsubscribe(eventsub.get_subscriptions()[0])
+
+	assert_true(await wait_until(func() -> bool:
+		return _api(eventsub).deleted_ids.size() == 1, TIMEOUT))
+	assert_signal_not_emitted(eventsub, "subscription_created")
+
+
+func test_a_subscription_without_a_session_is_not_deleted() -> void:
+	var eventsub: TwitchEventsub = _make_eventsub()
+	var api: FakeApi = autofree(FakeApi.new())
+	eventsub.api = api
+	_subscribe_follows(eventsub, 1)
+
+	eventsub.unsubscribe(eventsub.get_subscriptions()[0])
+
+	assert_eq(api.deleted_ids.size(), 0, "Twitch never created it")
+
+
+func test_a_revoked_subscription_is_subscribed_again() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 200)
+	watch_signals(eventsub)
+	_subscribe_follows(eventsub, 2)
+	assert_true(await _await_created(eventsub, 2))
+
+	server.broadcast(EventsubMessages.revocation("subscription-1", "first"))
+
+	assert_true(await _await_created(eventsub, 3))
+	await wait_seconds(0.1)
+	assert_eq(_subscriptions_sent(eventsub), 3, "only the revoked one is subscribed again")
+
+#endregion
+
+
+#region Failed subscriptions
 
 ## Regression test: a rejected token closed the connection on purpose, which also turned off
 ## its reconnects. After the token got refreshed nothing opened it again and no event arrived
@@ -480,7 +647,7 @@ func test_a_rejected_token_keeps_the_connection() -> void:
 	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 401)
 
 	_subscribe_follows(eventsub, 1)
-	await wait_until(func() -> bool: return _subscriptions_sent(eventsub) >= 1, TIMEOUT)
+	await _await_sent(eventsub, 1)
 
 	assert_true(eventsub.get_client().is_open)
 	assert_true(eventsub.get_client().auto_reconnect, "a lost connection has to come back")
@@ -492,11 +659,25 @@ func test_a_rejected_token_is_retried_until_it_works() -> void:
 	watch_signals(eventsub)
 
 	_subscribe_follows(eventsub, 1)
-	await wait_until(func() -> bool: return _subscriptions_sent(eventsub) >= 3, TIMEOUT)
-	(eventsub.api as FakeApi).response_code = 200
+	await _await_sent(eventsub, 3)
+	_api(eventsub).response_code = 200
 
-	assert_true(await wait_until(func() -> bool:
-		return get_signal_emit_count(eventsub, "subscription_created") == 1, TIMEOUT))
+	assert_true(await _await_created(eventsub, 1))
+
+
+func test_a_new_access_token_retries_right_away() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 401)
+	eventsub.subscribe_retry_base_delay = 60.0
+	eventsub.max_subscribe_retry_delay = 60.0
+	watch_signals(eventsub)
+	_subscribe_follows(eventsub, 1)
+	assert_true(await _await_sent(eventsub, 1))
+	_api(eventsub).response_code = 200
+
+	_authorize(eventsub)
+
+	assert_true(await _await_created(eventsub, 1), "a login must not wait for the retry")
 
 
 func test_a_missing_scope_keeps_the_connection_and_is_not_retried() -> void:
@@ -513,9 +694,40 @@ func test_a_missing_scope_keeps_the_connection_and_is_not_retried() -> void:
 	assert_eq(_subscriptions_sent(eventsub), 1, "the user has to grant the scope first")
 
 
+func test_a_missing_scope_is_tried_again_with_a_new_access_token() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 403)
+	watch_signals(eventsub)
+	_subscribe_follows(eventsub, 1)
+	assert_true(await _await_sent(eventsub, 1))
+	_api(eventsub).response_code = 200
+
+	_authorize(eventsub)
+
+	assert_true(await _await_created(eventsub, 1), "the login may have granted the scope")
+
+
+func test_a_failure_reports_its_reason(params: Array = use_parameters([
+		[401, "Please login"],
+		[403, "missing proper scopes"],
+		[500, "Unknown error 500"],
+	])) -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, params[0])
+	watch_signals(eventsub)
+
+	_subscribe_follows(eventsub, 1)
+	await wait_until(func() -> bool:
+		return get_signal_emit_count(eventsub, "subscription_failed") >= 1, TIMEOUT)
+
+	var arguments: Array = get_signal_parameters(eventsub, "subscription_failed", 0)
+	assert_string_contains(arguments[1], params[1])
+
+
 ## [response code, retried]
 func test_only_failures_that_can_pass_are_retried(params: Array = use_parameters([
 		[0, true],
+		[401, true],
 		[429, true],
 		[500, true],
 		[503, true],
@@ -529,6 +741,20 @@ func test_only_failures_that_can_pass_are_retried(params: Array = use_parameters
 	await wait_until(func() -> bool: return _subscriptions_sent(eventsub) >= 2, 0.3)
 
 	assert_eq(_subscriptions_sent(eventsub) >= 2, params[1], "HTTP %s" % params[0])
+
+
+func test_failed_subscriptions_share_one_retry() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 503)
+	eventsub.subscribe_retry_base_delay = 0.2
+	eventsub.max_subscribe_retry_delay = 0.2
+
+	_subscribe_follows(eventsub, 3)
+	assert_true(await _await_sent(eventsub, 3))
+	assert_true(await _await_sent(eventsub, 6))
+
+	var timers: Array[Node] = eventsub.find_children("*", "Timer", false, false)
+	assert_eq(timers.size(), 1, "one timer for every failed subscription")
 
 
 func test_a_retry_stops_when_the_session_changed() -> void:
@@ -553,7 +779,7 @@ func test_a_retry_stops_when_the_subscription_got_removed() -> void:
 
 	_subscribe_follows(eventsub, 1)
 	await wait_until(func() -> bool: return _subscriptions_sent(eventsub) == 1, TIMEOUT)
-	eventsub._subscriptions.clear()
+	eventsub.unsubscribe(eventsub.get_subscriptions()[0])
 	await wait_seconds(0.4)
 
 	assert_eq(_subscriptions_sent(eventsub), 1)
