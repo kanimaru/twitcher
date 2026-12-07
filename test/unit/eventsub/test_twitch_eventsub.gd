@@ -637,6 +637,84 @@ func test_a_revoked_subscription_is_subscribed_again() -> void:
 #endregion
 
 
+#region Test server
+
+## An eventsub with the session [code]live[/code] on [param live_server] and the session
+## [code]test[/code] on [param test_server], subscribing through a [FakeApi].
+func _make_eventsub_with_test_server(live_server: WebsocketTestServer,
+		test_server: WebsocketTestServer) -> TwitchEventsub:
+	var eventsub: TwitchEventsub = autofree(TwitchEventsub.new())
+	eventsub.use_test_server = true
+	eventsub.eventsub_live_server_url = live_server.url()
+	eventsub.eventsub_test_server_url = test_server.url()
+	var api: FakeApi = autofree(FakeApi.new())
+	api.token = OAuthToken.new()
+	eventsub.api = api
+	add_child(eventsub)
+	eventsub.get_client().reconnect_base_delay = 0.0
+	eventsub.get_test_client().reconnect_base_delay = 0.0
+	eventsub.open_connection()
+	assert_true(await _await_peers(live_server, 1), "test setup: no live connection")
+	assert_true(await _await_peers(test_server, 1), "test setup: no test connection")
+	live_server.broadcast(EventsubMessages.welcome("live"))
+	assert_true(await _await_session(eventsub, "live"), "test setup: no live session")
+	return eventsub
+
+
+## The test server only delivers what the Twitch CLI triggers. Subscribing to the Twitch API
+## with its session would fail at Twitch, and subscribing again would duplicate the live ones.
+func test_a_test_server_session_sends_no_subscriptions_to_the_twitch_api() -> void:
+	var live_server: WebsocketTestServer = _make_server()
+	var test_server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_eventsub_with_test_server(live_server, test_server)
+	watch_signals(eventsub)
+	_subscribe_follows(eventsub, 2)
+	assert_true(await _await_created(eventsub, 2))
+
+	test_server.broadcast(EventsubMessages.welcome("test"))
+	assert_true(await wait_until(func() -> bool:
+		return eventsub.test_session != null, TIMEOUT), "the test session has to arrive")
+	await wait_seconds(0.1)
+
+	assert_eq(_api(eventsub).subscribed_sessions, PackedStringArray(["live", "live"]))
+
+
+func test_a_test_server_session_keeps_the_live_session() -> void:
+	var live_server: WebsocketTestServer = _make_server()
+	var test_server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_eventsub_with_test_server(live_server, test_server)
+	watch_signals(eventsub)
+	_subscribe_follows(eventsub, 1)
+	assert_true(await _await_created(eventsub, 1))
+
+	test_server.broadcast(EventsubMessages.welcome("test"))
+	assert_true(await wait_until(func() -> bool:
+		return eventsub.test_session != null, TIMEOUT))
+
+	assert_eq(eventsub.session.id, "live")
+	assert_eq(eventsub.test_session.id, "test")
+	assert_signal_emitted_with_parameters(eventsub, "test_session_id_received", ["test"])
+	assert_signal_not_emitted(eventsub, "session_id_received")
+	assert_true(eventsub.is_listening(eventsub.get_subscriptions()[0]))
+
+
+func test_a_closed_test_connection_ends_the_test_session() -> void:
+	var live_server: WebsocketTestServer = _make_server()
+	var test_server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_eventsub_with_test_server(live_server, test_server)
+	test_server.broadcast(EventsubMessages.welcome("test"))
+	assert_true(await wait_until(func() -> bool:
+		return eventsub.test_session != null, TIMEOUT))
+
+	test_server.stop()
+
+	assert_true(await wait_until(func() -> bool:
+		return eventsub.test_session == null, TIMEOUT))
+	assert_eq(eventsub.session.id, "live")
+
+#endregion
+
+
 #region Failed subscriptions
 
 ## Regression test: a rejected token closed the connection on purpose, which also turned off

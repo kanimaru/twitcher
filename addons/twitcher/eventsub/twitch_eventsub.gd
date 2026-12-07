@@ -81,6 +81,9 @@ class Event extends RefCounted:
 ## Will be send as soon as the websocket connection is up and running you can use it to subscribe to events
 signal session_id_received(id: String)
 
+## Emitted when the test server (see [member use_test_server]) welcomed its connection.
+signal test_session_id_received(id: String)
+
 ## Will be called when an event is sent from Twitch.
 signal event(type: StringName, data: Dictionary)
 
@@ -143,6 +146,9 @@ var _test_client : WebsocketClient = WebsocketClient.new()
 var _swap_over_client : WebsocketClient
 
 var session: Session
+## The session of the test server, see [member use_test_server]. It only delivers what the Twitch
+## CLI triggers, the subscriptions belong to [member session].
+var test_session: Session
 ## Ids of the messages that got processed recently, to drop the duplicates Twitch sends.
 var _seen_messages: TwitchSeenMessages = TwitchSeenMessages.new(
 		ignore_message_eventsub_in_seconds * 1000)
@@ -188,6 +194,7 @@ func _init() -> void:
 	_watch_client(_client)
 	_test_client.connection_url = eventsub_test_server_url
 	_test_client.message_received.connect(_data_received.bind(_test_client))
+	_test_client.connection_closed.connect(_on_test_connection_closed)
 
 
 func _ready() -> void:
@@ -281,6 +288,10 @@ func _on_connection_closed(source: WebsocketClient) -> void:
 	_discard_pending_handover()
 
 
+func _on_test_connection_closed() -> void:
+	test_session = null
+
+
 func open_connection() -> void:
 	_should_connect = true
 	if _client.is_closed:
@@ -343,6 +354,15 @@ func is_listening(eventsub_config: TwitchEventsubConfig) -> bool:
 ## Seconds to wait before subscribing again after [param failures] earlier failed attempts.
 func get_subscribe_retry_delay(failures: int) -> float:
 	return minf(subscribe_retry_base_delay * pow(2.0, failures), max_subscribe_retry_delay)
+
+
+## The test server got its own session. It must not replace the live one or subscribe at the
+## Twitch API, Twitch doesn't know the session and the live subscriptions would be duplicated.
+func _start_test_session(welcome_message: TwitchWelcomeMessage) -> void:
+	test_session = welcome_message.payload.session
+	_log.i("Test session established %s" % test_session.id)
+	test_session_id_received.emit(test_session.id)
+	message_received.emit(welcome_message)
 
 
 ## A session that started from scratch has no subscriptions at Twitch yet.
@@ -547,6 +567,9 @@ func _data_received(data : PackedByteArray, source: WebsocketClient) -> void:
 
 	match metadata.message_type:
 		"session_welcome":
+			if source == _test_client:
+				_start_test_session(TwitchWelcomeMessage.new(message_json))
+				return
 			# During a handover only the welcome of the new connection counts.
 			if _swap_over_process and source != _swap_over_client:
 				return
