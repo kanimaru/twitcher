@@ -8,10 +8,31 @@ const VALIDATION_URL: String = "https://id.twitch.tv/oauth2/validate"
 ## The only answer of the validation endpoint that proves a token is invalid. Anything else
 ## (offline, timeout, 5xx) says nothing about the token and must not log the user out.
 const HTTP_UNAUTHORIZED: int = 401
+## Twitch asks apps to validate their tokens on start and every hour after, see
+## https://dev.twitch.tv/docs/authentication/validate-tokens/
+const VALIDATION_INTERVAL_SECONDS: float = 3600.0
+
+## Validates the token every [constant VALIDATION_INTERVAL_SECONDS].
+var _validation_timer: Timer
+
+
+## The timer that triggers the hourly validation. It keeps running while the game is paused or
+## slowed down, Twitch counts real time.
+static func create_validation_timer() -> Timer:
+	var timer: Timer = Timer.new()
+	timer.name = "ValidationTimer"
+	timer.wait_time = VALIDATION_INTERVAL_SECONDS
+	timer.ignore_time_scale = true
+	timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	return timer
 
 
 func _ready() -> void:
 	super._ready()
+	_validation_timer = create_validation_timer()
+	_validation_timer.timeout.connect(validate_token)
+	add_child(_validation_timer)
+	_validation_timer.start()
 	validate_token()
 
 
@@ -28,9 +49,7 @@ func validate_token(access_token: String = "") -> BufferedHTTPClient.ResponseDat
 	}, "")
 	var response: BufferedHTTPClient.ResponseData = await _http_client.wait_for_request(validation_request)
 	if response.response_code == HTTP_UNAUTHORIZED:
-		logInfo("Token (%s) is not valid anymore. Tokens got reset please reauthenticate! Twitch: %s " % [ token, response.response_data.get_string_from_utf8() ] )
-		token.remove_tokens()
-		unauthenticated.emit()
+		await _on_validation_rejected(access_token, response)
 		return response
 	if response.response_code != 200:
 		logInfo("Token (%s) couldn't be validated (HTTP %s), keeping it." % [
@@ -43,6 +62,28 @@ func validate_token(access_token: String = "") -> BufferedHTTPClient.ResponseDat
 		logInfo("Token is nearing expiration! Refreshing. (%s)" % token)
 		refresh_tokens()
 	return response
+
+
+## Twitch rejected [param access_token]. Only the current token is handled, a caller may
+## validate a token that isn't stored yet.[br]
+## A refresh token can still get a new access token, so the tokens only get removed when there is
+## none. A refresh that Twitch refuses for good invalidates the token and asks for a login, one
+## that fails for now gets retried. Removing the tokens right away logged users out after a
+## temporary refresh failure, when the access token had expired but the refresh token was fine.
+func _on_validation_rejected(access_token: String,
+		response: BufferedHTTPClient.ResponseData) -> void:
+	if token == null or token.get_access_token() != access_token:
+		logInfo("A token that isn't the current one got rejected by the validation.")
+		return
+	if not token.has_refresh_token():
+		logInfo("Token (%s) is not valid anymore. Tokens got reset please reauthenticate! "
+				% token + "Twitch: %s" % response.response_data.get_string_from_utf8())
+		token.remove_tokens()
+		unauthenticated.emit()
+		return
+	logInfo("Token (%s) got rejected by the validation, refreshing it." % token)
+	token.mark_expired()
+	await refresh_tokens()
 
 
 func revoke_token() -> void:

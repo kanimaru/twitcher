@@ -59,9 +59,11 @@ static func get_refresh_retry_delay(failures: int) -> float:
 
 
 func _ready() -> void:
-	_http_client = OAuthHTTPClient.new()
-	_http_client.name = "OAuthTokenClient"
-	add_child(_http_client)
+	# A client set before entering the tree stays, tests put a fake one there.
+	if _http_client == null:
+		_http_client = OAuthHTTPClient.new()
+		_http_client.name = "OAuthTokenClient"
+		add_child(_http_client)
 
 	_expiration_check_timer = create_expiration_check_timer()
 	_expiration_check_timer.timeout.connect(refresh_tokens)
