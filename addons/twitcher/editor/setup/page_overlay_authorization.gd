@@ -56,7 +56,6 @@ func bootstrap() -> void:
 	# Replace all configured user with the default user
 	if not TwitchEditorSettings.load_current_twitch_user:
 		eventsub._subscriptions.clear()
-		eventsub._action_stack.clear()
 		push_warning("Because of no default user. You have to configure the eventsub yourself!")
 	else:
 		for subscription: TwitchEventsubConfig in eventsub._subscriptions:
