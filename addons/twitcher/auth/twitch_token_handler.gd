@@ -64,26 +64,29 @@ func validate_token(access_token: String = "") -> BufferedHTTPClient.ResponseDat
 	return response
 
 
-## Twitch rejected [param access_token]. Only the current token is handled, a caller may
-## validate a token that isn't stored yet.[br]
-## A refresh token can still get a new access token, so the tokens only get removed when there is
-## none. A refresh that Twitch refuses for good invalidates the token and asks for a login, one
-## that fails for now gets retried. Removing the tokens right away logged users out after a
-## temporary refresh failure, when the access token had expired but the refresh token was fine.
+## Twitch rejected [param access_token]. When it's the current token and a refresh token can
+## still get a new one, it gets refreshed: a refresh that Twitch refuses for good invalidates the
+## token and asks for a login, one that fails for now gets retried. Removing the tokens right
+## away logged users out after a temporary refresh failure, when only the access token had
+## expired.[br]
+## Every other rejected token removes the tokens and asks for a login, like a token that the
+## implicit flow got and validated for its expiry.
 func _on_validation_rejected(access_token: String,
 		response: BufferedHTTPClient.ResponseData) -> void:
-	if token == null or token.get_access_token() != access_token:
-		logInfo("A token that isn't the current one got rejected by the validation.")
+	if _can_refresh(access_token):
+		logInfo("Token (%s) got rejected by the validation, refreshing it." % token)
+		token.mark_expired()
+		await refresh_tokens()
 		return
-	if not token.has_refresh_token():
-		logInfo("Token (%s) is not valid anymore. Tokens got reset please reauthenticate! "
-				% token + "Twitch: %s" % response.response_data.get_string_from_utf8())
-		token.remove_tokens()
-		unauthenticated.emit()
-		return
-	logInfo("Token (%s) got rejected by the validation, refreshing it." % token)
-	token.mark_expired()
-	await refresh_tokens()
+	logInfo("Token (%s) is not valid anymore. Tokens got reset please reauthenticate! "
+			% token + "Twitch: %s" % response.response_data.get_string_from_utf8())
+	token.remove_tokens()
+	unauthenticated.emit()
+
+
+func _can_refresh(access_token: String) -> bool:
+	return token != null and token.has_refresh_token() \
+			and token.get_access_token() == access_token
 
 
 func revoke_token() -> void:

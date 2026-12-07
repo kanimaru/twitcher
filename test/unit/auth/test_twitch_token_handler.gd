@@ -155,19 +155,18 @@ func test_a_rejected_token_whose_refresh_token_is_invalid_asks_for_a_login() -> 
 	assert_signal_emitted(_handler, "unauthenticated")
 
 
-## Regression test: the login validates a new token before storing it. When Twitch rejected it,
-## the stored tokens got removed.
-func test_a_rejected_token_that_is_not_the_current_one_leaves_the_tokens_alone() -> void:
+## The implicit flow validates a token it just got, before storing it, to read its expiry.
+## When Twitch rejects that one, the login has to start over.
+func test_a_rejected_token_that_is_not_the_current_one_asks_for_a_login() -> void:
 	_give_refresh_token()
 	_answer(401, REJECTED)
 	watch_signals(_handler)
 
-	await _handler.validate_token("another")
+	await _handler.validate_token(OAuth.DEBUGGER_PROTECTION + "new")
 
-	assert_eq(_token.removed, 0)
-	assert_eq(_token.get_access_token(), "access")
 	assert_false(_http.requested_paths.has(TOKEN_URL), "the current token wasn't rejected")
-	assert_signal_not_emitted(_handler, "unauthenticated")
+	assert_eq(_token.removed, 1)
+	assert_signal_emitted(_handler, "unauthenticated")
 
 
 func test_a_valid_token_is_kept() -> void:
