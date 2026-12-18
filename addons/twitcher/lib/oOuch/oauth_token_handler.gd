@@ -14,6 +14,8 @@ const HEADERS: Dictionary[Variant, Variant] = {
 	"Content-Type": "application/x-www-form-urlencoded"
 }
 const SECONDS_TO_CHECK_EARLIER: int = 60
+## Seconds until a refresh that failed without invalidating the token is tried again.
+const REFRESH_RETRY_SECONDS: float = 30.0
 
 ## Called when new access token is available
 signal token_resolved(tokens: OAuthToken)
@@ -188,6 +190,10 @@ func refresh_tokens() -> void:
 		logInfo("token (%s) got refreshed" % token)
 	elif not token.has_refresh_token():
 		unauthenticated.emit()
+	else:
+		logInfo("Refresh of token (%s) failed, retrying in %s seconds." % [
+				token, REFRESH_RETRY_SECONDS])
+		_expiration_check_timer.start(REFRESH_RETRY_SECONDS)
 	if token:
 		token.is_requesting = false
 		token.request_finished.emit()

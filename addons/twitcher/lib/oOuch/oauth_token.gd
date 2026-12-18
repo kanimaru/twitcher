@@ -175,6 +175,13 @@ func get_expiration_readable() -> String:
 	return Time.get_datetime_string_from_unix_time(_expire_date, true)
 
 
+## Treats the access token as expired, for when the server rejected it before its expiry date.
+## The refresh token stays, so a handler can refresh it.
+func mark_expired() -> void:
+	_expire_date = floori(Time.get_unix_time_from_system())
+	emit_changed()
+
+
 func invalidate() -> void:
 	logInfo("Token %s got invalidated" % self)
 	_expire_date = 0
