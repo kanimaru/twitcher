@@ -8,7 +8,7 @@ extends Twitcher
 ## ## @deprecated: Twitch plans to remove IRC so use the eventsub solution instead
 class_name TwitchIrcChannel
 
-static var _log: TwitchLogger = TwitchLogger.new("TwitchIrcChannel")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchIrcChannel")
 
 ## when a chat message in this channel got received
 signal message_received(from_user: String, message: String, tags: TwitchTags.Message)

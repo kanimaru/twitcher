@@ -14,7 +14,7 @@ const MIN_KEEPALIVE_TIMEOUT_SECONDS: int = 10
 ## looks at the clock. Otherwise a long frame would look like silence.
 const CLIENT_PROCESS_PRIORITY: int = -1
 
-static var _log: TwitchLogger = TwitchLogger.new("TwitchEventsub")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchEventsub")
 
 static var instance: TwitchEventsub
 

@@ -5,7 +5,7 @@ extends Twitcher
 ## Grants access to read and write to a chat
 class_name TwitchChat
 
-static var _log: TwitchLogger = TwitchLogger.new("TwitchChat")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchChat")
 
 static var instance: TwitchChat
 

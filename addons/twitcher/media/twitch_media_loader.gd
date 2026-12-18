@@ -5,7 +5,7 @@ extends Twitcher
 ## Will load badges, icons and profile images
 class_name TwitchMediaLoader
 
-static var _log: TwitchLogger  = TwitchLogger.new("TwitchMediaLoader")
+static var _log: TwitchLogger  = TwitchLogger.new(&"TwitchMediaLoader")
 
 static var instance: TwitchMediaLoader
 

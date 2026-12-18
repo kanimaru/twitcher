@@ -98,8 +98,7 @@ const _SLOTS: Array[Dictionary] = [
 ]
 
 ## ProjectSettings keys matching these prefixes are captured and restored.
-## Every [code]TwitchLogger.new()[/code] writes one of these as a side effect of
-## construction, so merely referencing a Twitcher class mutates project settings.
+## Tests register and change Twitcher's settings, so they are restored after each.
 const _SETTING_PREFIXES: PackedStringArray = ["twitcher/"]
 
 var _values: Array[Variant] = []

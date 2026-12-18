@@ -8,7 +8,7 @@ class_name TwitchAuth
 const HttpUtil = preload("res://addons/twitcher/lib/http/http_util.gd")
 const META_ONGOING_AUTHORIZATION: StringName = &"_Addons_Twitcher_Auth_TwitchAuth_ongoing"
 
-static var _log: TwitchLogger = TwitchLogger.new("TwitchAuth")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchAuth")
 
 ## The requested devicecode to show to the user for authorization
 signal device_code_requested(device_code: OAuth.OAuthDeviceCodeResponse)
@@ -49,7 +49,7 @@ func _init() -> void:
 	child_entered_tree.connect(_on_enter_child)
 	# There could be better locations but this ensures that its there when an
 	# auth is needed.
-	var http_logger: TwitchLogger = TwitchLogger.new("Http")
+	var http_logger: TwitchLogger = TwitchLogger.new(&"Http")
 	HttpUtil.set_logger(http_logger.e, http_logger.i, http_logger.d)
 
 

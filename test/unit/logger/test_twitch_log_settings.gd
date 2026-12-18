@@ -48,11 +48,21 @@ func test_defaults() -> void:
 	assert_false(settings.capture_engine)
 
 
-func test_from_project_registers_every_setting() -> void:
+func test_from_project_adds_no_setting() -> void:
 	for key: String in _all_keys():
 		_set_setting(key, null)
 
 	TwitchLogSettings.from_project()
+
+	for key: String in _all_keys():
+		assert_false(ProjectSettings.has_setting(key), "added %s" % key)
+
+
+func test_register_settings_adds_every_setting() -> void:
+	for key: String in _all_keys():
+		_set_setting(key, null)
+
+	TwitchLogSettings.register_settings()
 
 	for key: String in _all_keys():
 		assert_true(ProjectSettings.has_setting(key), "missing %s" % key)

@@ -5,7 +5,7 @@ extends Twitcher
 ## @deprecated: Twitch plans to remove IRC so use the eventsub solution instead
 class_name TwitchIRC
 
-static var log: TwitchLogger = TwitchLogger.new("TwitchIRC")
+static var log: TwitchLogger = TwitchLogger.new(&"TwitchIRC")
 
 ## Sent when the bot or moderator removes all messages from the chat room or removes all messages for the specified user.
 signal received_clearchat(channel_name: String, banned_or_timeout_user: String, tags: TwitchTags.ClearChat)

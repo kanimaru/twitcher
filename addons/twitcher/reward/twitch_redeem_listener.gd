@@ -5,7 +5,7 @@ extends Twitcher
 ## Helps to listen for redeems of the viewer
 class_name TwitchRedeemListener
 
-static var _log: TwitchLogger = TwitchLogger.new("TwitchRedeemListener")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchRedeemListener")
 
 static var _open_tracked_redemptions: Dictionary[String, TwitchRedemption] = {}
 

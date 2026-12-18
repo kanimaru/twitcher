@@ -3,7 +3,7 @@ extends RefCounted
 
 class_name ImageMagickConverter
 
-static var _log: TwitchLogger = TwitchLogger.new("ImageMagickConverter")
+static var _log: TwitchLogger = TwitchLogger.new(&"ImageMagickConverter")
 
 ## Current conversion in progress (key: path | value: mutex)
 var converting: Dictionary = {}
