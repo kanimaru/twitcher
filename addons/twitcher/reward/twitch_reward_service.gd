@@ -5,7 +5,7 @@ extends RefCounted
 
 class_name TwitchRewardService
 
-static var _log: TwitchLogger = TwitchLogger.new("TwitchRewardService")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchRewardService")
 
 var api: TwitchAPI
 var media_loader: TwitchMediaLoader

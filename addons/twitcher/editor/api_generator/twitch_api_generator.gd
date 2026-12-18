@@ -15,7 +15,7 @@ extends Twitcher
 ## Interaction with the Twitch REST API.
 class_name TwitchAPI
 
-static var _log: TwitchLogger = TwitchLogger.new("TwitchAPI")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchAPI")
 
 static var instance: TwitchAPI
 

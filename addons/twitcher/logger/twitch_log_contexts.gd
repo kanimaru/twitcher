@@ -16,6 +16,29 @@ const MODE_DEBUG: String = "debug"
 const MODES: Array[String] = [MODE_OFF, MODE_INFO, MODE_DEBUG]
 ## Returned by [method override_level] for contexts without a runtime mode.
 const NO_OVERRIDE: int = -1
+## The contexts of Twitcher's own loggers, registered by [method register_settings].
+const CONTEXTS: Array[StringName] = [
+	&"ClipThumbnail",
+	&"Http",
+	&"ImageMagickConverter",
+	&"TwitchAPI",
+	&"TwitchAuth",
+	&"TwitchBot",
+	&"TwitchChat",
+	&"TwitchEditorSetting",
+	&"TwitchEventListener",
+	&"TwitchEventsub",
+	&"TwitchEventsubConfig",
+	&"TwitchIRC",
+	&"TwitchImageTransformer",
+	&"TwitchIrcChannel",
+	&"TwitchMediaLoader",
+	&"TwitchPollListener",
+	&"TwitchRedeemListener",
+	&"TwitchRewardService",
+	&"TwitchService",
+	&"Twitcher Plugin",
+]
 
 ## Modes picked at runtime by [method set_mode]. They win over the flags of every
 ## logger of the context: contexts may have several loggers (Twitcher has two for
@@ -23,12 +46,26 @@ const NO_OVERRIDE: int = -1
 static var _overrides: Dictionary[String, String] = {}
 
 
-static func setting_key(context: String) -> String:
+static func setting_key(context: StringName) -> String:
 	return SETTING_PREFIX + context
 
 
-## The setting of [param context], registered with its default on first use.
-static func property_for(context: String) -> TwitchProperty:
+## Adds the setting of every context in [constant CONTEXTS], so they show in the
+## Project Settings before their logger exists. Call it on the main thread.
+static func register_settings() -> void:
+	for context: StringName in CONTEXTS:
+		property_for(context)
+
+
+## The mode stored for [param context], [constant MODE_OFF] when it has none.
+## Only reads, so loggers may call it on any thread.
+static func stored_mode(context: StringName) -> String:
+	var stored: String = str(ProjectSettings.get_setting(setting_key(context), MODE_OFF))
+	return stored if MODES.has(stored) else MODE_OFF
+
+
+## The setting of [param context], registered with its default.
+static func property_for(context: StringName) -> TwitchProperty:
 	var property: TwitchProperty = TwitchProperty.new(setting_key(context), MODE_OFF)
 	property.as_select(MODES)
 	return property
@@ -79,8 +116,7 @@ static func get_mode(context: String) -> String:
 	var registered: Variant = TwitchLoggerManager.log_registry.get(context)
 	if registered is TwitchLogger:
 		return mode_of(registered)
-	var stored: String = str(ProjectSettings.get_setting(setting_key(context), MODE_OFF))
-	return stored if MODES.has(stored) else MODE_OFF
+	return stored_mode(context)
 
 
 ## Stores [param mode] for [param context] and applies it to its running loggers.

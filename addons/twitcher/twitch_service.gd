@@ -21,7 +21,7 @@ class UserCacheEntry extends RefCounted:
 		user = u
 		time_to_live = ttl
 
-static var _log: TwitchLogger = TwitchLogger.new("TwitchService")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchService")
 
 static var instance: TwitchService
 

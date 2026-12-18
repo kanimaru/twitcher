@@ -14,7 +14,7 @@ const PRESET_GAME: StringName = &"Game"
 const PRESET_OVERLAY: StringName = &"Overlay"
 const PRESET_OTHER: StringName = &"Other"
 
-static var _log : TwitchLogger = TwitchLogger.new("TwitchEditorSetting")
+static var _log : TwitchLogger = TwitchLogger.new(&"TwitchEditorSetting")
 
 static var _editor_oauth_token_property: ProjectSettingProperty
 static var editor_oauth_token: OAuthToken:
@@ -86,6 +86,8 @@ static func setup() -> void:
 	if not _initialized:
 		_initialized = true
 		_setup_project_settings()
+		TwitchLogSettings.register_settings()
+		TwitchLogContexts.register_settings()
 		_reload_setting()
 		ProjectSettings.settings_changed.connect(_reload_setting)
 

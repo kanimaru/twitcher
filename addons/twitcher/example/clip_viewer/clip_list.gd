@@ -5,7 +5,7 @@ extends Control
 
 const CLIP_THUMBNAIL: PackedScene = preload("res://addons/twitcher/example/clip_viewer/clip_thumbnail.tscn")
 
-var _log: TwitchLogger = TwitchLogger.new("ClipThumbnail", true)
+var _log: TwitchLogger = TwitchLogger.new(&"ClipThumbnail", true)
 
 @onready var twitch_auth: TwitchAuth = %TwitchAuth
 @onready var twitch_api: TwitchAPI = %TwitchAPI

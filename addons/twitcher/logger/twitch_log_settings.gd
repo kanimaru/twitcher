@@ -2,8 +2,8 @@
 class_name TwitchLogSettings
 extends RefCounted
 ## Where Twitcher's logs go, read from the project settings under
-## [code]twitcher/logs/[/code]. [method from_project] registers every setting
-## with its default, so they show up in the Project Settings.
+## [code]twitcher/logs/[/code]. [method register_settings] adds them with their
+## defaults, so they show up in the Project Settings.
 ##
 ## The per-context console settings ([code]twitcher/logs/<Context>[/code]) are
 ## separate and handled by [TwitchLoggerManager].
@@ -49,22 +49,35 @@ var capture_engine: bool = false
 var runtime: String = "game"
 
 
-## Reads the settings, registering missing ones with their defaults.
+## Adds every setting with its default and type. Call it on the main thread.
+static func register_settings() -> void:
+	_register_select(FILE_LEVEL, "info", LEVEL_OPTIONS)
+	_register_select(FILE_FORMAT, FORMAT_TEXT, FORMAT_OPTIONS)
+	TwitchProperty.new(FILE_DIRECTORY, DEFAULT_FILE_DIRECTORY).as_dir()
+	TwitchProperty.new(FILE_MAX_LINES, 1000).as_num()
+	TwitchProperty.new(FILE_MAX_FILES, 3).as_num()
+	TwitchProperty.new(FILE_REDACT, true).as_bool()
+	_register_select(STDOUT_LEVEL, AUTO, STDOUT_LEVEL_OPTIONS)
+	_register_select(STDOUT_FORMAT, FORMAT_JSON_LINES, FORMAT_OPTIONS)
+	TwitchProperty.new(CAPTURE_ENGINE, false).as_bool()
+
+
+## Reads the settings, with the defaults for missing ones.
 static func from_project() -> TwitchLogSettings:
 	var settings: TwitchLogSettings = TwitchLogSettings.new()
 	settings.runtime = LogfamiResource.detect_runtime()
 	settings.file_level = LogfamiLevel.threshold_from_text(
-			_select(FILE_LEVEL, "info", LEVEL_OPTIONS))
-	settings.file_format = _select(FILE_FORMAT, FORMAT_TEXT, FORMAT_OPTIONS)
-	settings.file_directory = str(TwitchProperty.new(FILE_DIRECTORY, DEFAULT_FILE_DIRECTORY)
-			.as_dir().get_val())
-	settings.file_max_lines = int(TwitchProperty.new(FILE_MAX_LINES, 1000).as_num().get_val())
-	settings.file_max_files = int(TwitchProperty.new(FILE_MAX_FILES, 3).as_num().get_val())
-	settings.redact = bool(TwitchProperty.new(FILE_REDACT, true).as_bool().get_val())
+			_select(FILE_LEVEL, "info"))
+	settings.file_format = _select(FILE_FORMAT, FORMAT_TEXT)
+	settings.file_directory = str(ProjectSettings.get_setting(
+			FILE_DIRECTORY, DEFAULT_FILE_DIRECTORY))
+	settings.file_max_lines = int(ProjectSettings.get_setting(FILE_MAX_LINES, 1000))
+	settings.file_max_files = int(ProjectSettings.get_setting(FILE_MAX_FILES, 3))
+	settings.redact = bool(ProjectSettings.get_setting(FILE_REDACT, true))
 	settings.stdout_level = resolve_stdout_level(
-			_select(STDOUT_LEVEL, AUTO, STDOUT_LEVEL_OPTIONS), settings.runtime)
-	settings.stdout_format = _select(STDOUT_FORMAT, FORMAT_JSON_LINES, FORMAT_OPTIONS)
-	settings.capture_engine = bool(TwitchProperty.new(CAPTURE_ENGINE, false).as_bool().get_val())
+			_select(STDOUT_LEVEL, AUTO), settings.runtime)
+	settings.stdout_format = _select(STDOUT_FORMAT, FORMAT_JSON_LINES)
+	settings.capture_engine = bool(ProjectSettings.get_setting(CAPTURE_ENGINE, false))
 	return settings
 
 
@@ -78,10 +91,12 @@ static func resolve_stdout_level(text: String, current_runtime: String) -> int:
 	return LogfamiLevel.OFF
 
 
-static func _select(key: String, default: String, options: Array[String]) -> String:
-	var property: TwitchProperty = TwitchProperty.new(key, default)
-	property.as_select(options, false)
-	return str(property.get_val())
+static func _register_select(key: String, default: String, options: Array[String]) -> void:
+	TwitchProperty.new(key, default).as_select(options, false)
+
+
+static func _select(key: String, default: String) -> String:
+	return str(ProjectSettings.get_setting(key, default))
 
 
 func is_editor() -> bool:

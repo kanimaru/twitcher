@@ -1,7 +1,7 @@
 @tool
 extends EditorPlugin
 
-static var _log : TwitchLogger = TwitchLogger.new("Twitcher Plugin")
+static var _log : TwitchLogger = TwitchLogger.new(&"Twitcher Plugin")
 
 # Tooltip Menu
 const TOOLMENU_CATEGORY: String = "Twitcher"

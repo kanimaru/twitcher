@@ -3,7 +3,7 @@ extends Resource
 
 ## Defines howto subscribe to a eventsub subscription.
 class_name TwitchEventsubConfig
-static var _log: TwitchLogger = TwitchLogger.new("TwitchEventsubConfig")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchEventsubConfig")
 const TwitchEditorSettings = preload("uid://kqcukq2xqnuf")
 
 ## What do you want to subscribe
