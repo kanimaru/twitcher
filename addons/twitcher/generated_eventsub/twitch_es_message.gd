@@ -7,17 +7,17 @@ extends TwitchData
 ## #/components/schemas/Message
 class_name TwitchESMessage
 	
-## The text of the resubscription chat message.
+## The contents of the message caught by automod.
 @export var text: String:
 	set(val):
 		text = val
 		track_data(&"text", val)
 
-## An array that includes the emote ID and start and end positions for where the emote appears in the text.
-@export var emotes: Array[TwitchESEmotes]:
+## Metadata surrounding the potential inappropriate fragments of the message.
+@export var fragments: Array[TwitchESFragments]:
 	set(val):
-		emotes = val
-		track_data(&"emotes", val)
+		fragments = val
+		track_data(&"fragments", val)
 
 
 
@@ -31,8 +31,8 @@ static func from_json(d: Dictionary) -> TwitchESMessage:
 	var result: TwitchESMessage = TwitchESMessage.new()
 	if d.get("text", null) != null:
 		result.text = d["text"]
-	if d.get("emotes", null) != null:
-		for value in d["emotes"]:
-			result.emotes.append(TwitchESEmotes.from_json(value))
+	if d.get("fragments", null) != null:
+		for value in d["fragments"]:
+			result.fragments.append(TwitchESFragments.from_json(value))
 	return result
 

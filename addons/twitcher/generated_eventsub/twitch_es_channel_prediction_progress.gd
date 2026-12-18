@@ -68,7 +68,7 @@ class Event extends TwitchData:
 			title = val
 			track_data(&"title", val)
 	
-	## An array of outcomes for the Channel Points Prediction. Includes top_predictors .
+	## An array of outcomes for the Channel Points Prediction. Includes top_predictors.
 	@export var outcomes: Array[TwitchESOutcomes]:
 		set(val):
 			outcomes = val

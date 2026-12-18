@@ -80,25 +80,25 @@ class Event extends TwitchData:
 			bits = val
 			track_data(&"bits", val)
 	
-	## Possible values are: cheer power_up custom_power_up
+	## Possible values: cheer, power_up, custom_power_up
 	@export var type: String:
 		set(val):
 			type = val
 			track_data(&"type", val)
 	
-	## Optional. An object that contains the user message and emote information needed to recreate the message.
+	## An object that contains the user message and emote information needed to recreate the message.
 	@export var message: Message:
 		set(val):
 			message = val
 			track_data(&"message", val)
 	
-	## Optional. Data about a default (i.e. built-in) Power-up.
+	## Data about a default (i.e. built-in) Power-up.
 	@export var power_up: PowerUp:
 		set(val):
 			power_up = val
 			track_data(&"power_up", val)
 	
-	## Optional. Data about a custom Power-up.
+	## Data about a custom Power-up.
 	@export var custom_power_up: CustomPowerUp:
 		set(val):
 			custom_power_up = val
@@ -140,7 +140,7 @@ class Event extends TwitchData:
 	
 
 
-## Optional. An object that contains the user message and emote information needed to recreate the message.
+## An object that contains the user message and emote information needed to recreate the message.
 ## #/components/schemas/ChannelBitsUseEvent/Message
 class Message extends TwitchData:
 
@@ -185,20 +185,20 @@ class Fragments extends TwitchData:
 			text = val
 			track_data(&"text", val)
 	
-	## The type of message fragment. Possible values are: text cheermote emote
+	## The type of message fragment. Possible values: text, cheermote, emote
 	@export var type: String:
 		set(val):
 			type = val
 			track_data(&"type", val)
 	
-	## Optional. The metadata pertaining to the emote.
+	## The metadata pertaining to the emote.
 	@export var emote: Emote:
 		set(val):
 			emote = val
 			track_data(&"emote", val)
 	
-	## Optional. The metadata pertaining to the cheermote.
-	@export var cheermote: Cheermote:
+	## The metadata pertaining to the cheermote.
+	@export var cheermote: TwitchESCheermote:
 		set(val):
 			cheermote = val
 			track_data(&"cheermote", val)
@@ -220,12 +220,12 @@ class Fragments extends TwitchData:
 		if d.get("emote", null) != null:
 			result.emote = Emote.from_json(d["emote"])
 		if d.get("cheermote", null) != null:
-			result.cheermote = Cheermote.from_json(d["cheermote"])
+			result.cheermote = TwitchESCheermote.from_json(d["cheermote"])
 		return result
 	
 
 
-## Optional. The metadata pertaining to the emote.
+## The metadata pertaining to the emote.
 ## #/components/schemas/ChannelBitsUseEvent/Message/Fragments/Emote
 class Emote extends TwitchData:
 
@@ -247,7 +247,7 @@ class Emote extends TwitchData:
 			owner_id = val
 			track_data(&"owner_id", val)
 	
-	## The formats that the emote is available in. For example, if the emote is available only as a static PNG, the array contains only static. But if the emote is available as a static PNG and an animated GIF, the array contains static and animated. The possible formats are: animated - An animated GIF is available for this emote. static - A static PNG file is available for this emote.
+	## The formats that the emote is available in. For example, if the emote is available only as a static PNG, the array contains only static. But if the emote is available as a static PNG and an animated GIF, the array contains static and animated. Possible values: animated: An animated GIF is available for this emote., static: A static PNG file is available for this emote.
 	@export var format: Array[String]:
 		set(val):
 			format = val
@@ -276,65 +276,23 @@ class Emote extends TwitchData:
 	
 
 
-## Optional. The metadata pertaining to the cheermote.
-## #/components/schemas/ChannelBitsUseEvent/Message/Fragments/Cheermote
-class Cheermote extends TwitchData:
-
-	## The name portion of the Cheermote string that you use in chat to cheer Bits, converted to lowercase. The full Cheermote string is the concatenation of {prefix} + {number of Bits}. For example , if the prefix is "cheer" and you want to cheer 100 Bits, the full Cheermote string is cheer100. When the Cheermote string is entered in chat, Twitch converts it to the image associated with the Bits tier that was cheered.
-	@export var prefix: String:
-		set(val):
-			prefix = val
-			track_data(&"prefix", val)
-	
-	## The amount of Bits cheered.
-	@export var bits: int:
-		set(val):
-			bits = val
-			track_data(&"bits", val)
-	
-	## The tier level of the cheermote.
-	@export var tier: int:
-		set(val):
-			tier = val
-			track_data(&"tier", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Cheermote:
-		var cheermote: Cheermote = Cheermote.new()
-		return cheermote
-	
-	
-	static func from_json(d: Dictionary) -> Cheermote:
-		var result: Cheermote = Cheermote.new()
-		if d.get("prefix", null) != null:
-			result.prefix = d["prefix"]
-		if d.get("bits", null) != null:
-			result.bits = d["bits"]
-		if d.get("tier", null) != null:
-			result.tier = d["tier"]
-		return result
-	
-
-
-## Optional. Data about a default (i.e. built-in) Power-up.
+## Data about a default (i.e. built-in) Power-up.
 ## #/components/schemas/ChannelBitsUseEvent/PowerUp
 class PowerUp extends TwitchData:
 
-	## Possible values: message_effect celebration gigantify_an_emote
+	## Possible values: message_effect, celebration, gigantify_an_emote
 	@export var type: String:
 		set(val):
 			type = val
 			track_data(&"type", val)
 	
-	## Optional. Emote associated with the reward.
+	## Emote associated with the reward.
 	@export var emote: PowerUp_Emote:
 		set(val):
 			emote = val
 			track_data(&"emote", val)
 	
-	## Optional. The ID of the message effect.
+	## The ID of the message effect.
 	@export var message_effect_id: String:
 		set(val):
 			message_effect_id = val
@@ -360,7 +318,7 @@ class PowerUp extends TwitchData:
 	
 
 
-## Optional. Emote associated with the reward.
+## Emote associated with the reward.
 ## #/components/schemas/ChannelBitsUseEvent/PowerUp/Emote
 class PowerUp_Emote extends TwitchData:
 
@@ -394,7 +352,7 @@ class PowerUp_Emote extends TwitchData:
 	
 
 
-## Optional. Data about a custom Power-up.
+## Data about a custom Power-up.
 ## #/components/schemas/ChannelBitsUseEvent/CustomPowerUp
 class CustomPowerUp extends TwitchData:
 

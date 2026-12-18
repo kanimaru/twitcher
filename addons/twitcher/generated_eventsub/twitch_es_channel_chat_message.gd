@@ -95,73 +95,73 @@ class Event extends TwitchData:
 			message = val
 			track_data(&"message", val)
 	
-	## The type of message. Possible values: text channel_points_highlighted channel_points_sub_only user_intro power_ups_message_effect power_ups_gigantified_emote
+	## The type of message. Possible values: text, channel_points_highlighted, channel_points_sub_only, user_intro, power_ups_message_effect, power_ups_gigantified_emote
 	@export var message_type: String:
 		set(val):
 			message_type = val
 			track_data(&"message_type", val)
 	
 	## List of chat badges.
-	@export var badges: Array[Badges]:
+	@export var badges: Array[TwitchESBadges]:
 		set(val):
 			badges = val
 			track_data(&"badges", val)
 	
-	## Optional . Metadata if this message is a cheer.
+	## Metadata if this message is a cheer.
 	@export var cheer: Cheer:
 		set(val):
 			cheer = val
 			track_data(&"cheer", val)
 	
-	## The color of the user's name in the chat room. This is a hexadecimal RGB color code in the form, #&lt;RGB&gt; . This tag may be empty if it is never set.
+	## The color of the user's name in the chat room. This is a hexadecimal RGB color code in the form, #<RGB>. This tag may be empty if it is never set.
 	@export var color: String:
 		set(val):
 			color = val
 			track_data(&"color", val)
 	
-	## Optional . Metadata if this message is a reply.
+	## Metadata if this message is a reply.
 	@export var reply: Reply:
 		set(val):
 			reply = val
 			track_data(&"reply", val)
 	
-	## Optional . The ID of a channel points custom reward that was redeemed.
+	## The ID of a channel points custom reward that was redeemed.
 	@export var channel_points_custom_reward_id: String:
 		set(val):
 			channel_points_custom_reward_id = val
 			track_data(&"channel_points_custom_reward_id", val)
 	
-	## Optional . The broadcaster user ID of the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
+	## The broadcaster user ID of the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
 	@export var source_broadcaster_user_id: String:
 		set(val):
 			source_broadcaster_user_id = val
 			track_data(&"source_broadcaster_user_id", val)
 	
-	## Optional . The user name of the broadcaster of the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
+	## The user name of the broadcaster of the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
 	@export var source_broadcaster_user_name: String:
 		set(val):
 			source_broadcaster_user_name = val
 			track_data(&"source_broadcaster_user_name", val)
 	
-	## Optional . The login of the broadcaster of the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
+	## The login of the broadcaster of the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
 	@export var source_broadcaster_user_login: String:
 		set(val):
 			source_broadcaster_user_login = val
 			track_data(&"source_broadcaster_user_login", val)
 	
-	## Optional . The UUID that identifies the source message from the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
+	## The UUID that identifies the source message from the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
 	@export var source_message_id: String:
 		set(val):
 			source_message_id = val
 			track_data(&"source_message_id", val)
 	
-	## Optional . The list of chat badges for the chatter in the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
-	@export var source_badges: Array[SourceBadges]:
+	## The list of chat badges for the chatter in the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
+	@export var source_badges: Array[TwitchESSourceBadges]:
 		set(val):
 			source_badges = val
 			track_data(&"source_badges", val)
 	
-	## Optional. Determines if a message delivered during a shared chat session is only sent to the source channel. Has no effect if the message is not sent during a shared chat session.
+	## Determines if a message delivered during a shared chat session is only sent to the source channel. Has no effect if the message is not sent during a shared chat session.
 	@export var is_source_only: bool:
 		set(val):
 			is_source_only = val
@@ -197,7 +197,7 @@ class Event extends TwitchData:
 			result.message_type = d["message_type"]
 		if d.get("badges", null) != null:
 			for value in d["badges"]:
-				result.badges.append(Badges.from_json(value))
+				result.badges.append(TwitchESBadges.from_json(value))
 		if d.get("cheer", null) != null:
 			result.cheer = Cheer.from_json(d["cheer"])
 		if d.get("color", null) != null:
@@ -216,7 +216,7 @@ class Event extends TwitchData:
 			result.source_message_id = d["source_message_id"]
 		if d.get("source_badges", null) != null:
 			for value in d["source_badges"]:
-				result.source_badges.append(SourceBadges.from_json(value))
+				result.source_badges.append(TwitchESSourceBadges.from_json(value))
 		if d.get("is_source_only", null) != null:
 			result.is_source_only = d["is_source_only"]
 		return result
@@ -262,7 +262,7 @@ class Message extends TwitchData:
 ## #/components/schemas/ChannelChatMessageEvent/Message/Fragments
 class Fragments extends TwitchData:
 
-	## The type of message fragment. Possible values: text cheermote emote mention gif
+	## The type of message fragment. Possible values: text, cheermote, emote, mention, gif
 	@export var type: String:
 		set(val):
 			type = val
@@ -274,25 +274,25 @@ class Fragments extends TwitchData:
 			text = val
 			track_data(&"text", val)
 	
-	## Optional . Metadata pertaining to the cheermote.
-	@export var cheermote: Cheermote:
+	## Metadata pertaining to the cheermote.
+	@export var cheermote: TwitchESCheermote:
 		set(val):
 			cheermote = val
 			track_data(&"cheermote", val)
 	
-	## Optional . Metadata pertaining to the emote.
+	## Metadata pertaining to the emote.
 	@export var emote: Emote:
 		set(val):
 			emote = val
 			track_data(&"emote", val)
 	
-	## Optional . Metadata pertaining to the mention.
-	@export var mention: Mention:
+	## Metadata pertaining to the mention.
+	@export var mention: TwitchESMention:
 		set(val):
 			mention = val
 			track_data(&"mention", val)
 	
-	## Optional . Metadata pertaining to the GIF.
+	## Metadata pertaining to the GIF.
 	@export var gif: Gif:
 		set(val):
 			gif = val
@@ -313,60 +313,18 @@ class Fragments extends TwitchData:
 		if d.get("text", null) != null:
 			result.text = d["text"]
 		if d.get("cheermote", null) != null:
-			result.cheermote = Cheermote.from_json(d["cheermote"])
+			result.cheermote = TwitchESCheermote.from_json(d["cheermote"])
 		if d.get("emote", null) != null:
 			result.emote = Emote.from_json(d["emote"])
 		if d.get("mention", null) != null:
-			result.mention = Mention.from_json(d["mention"])
+			result.mention = TwitchESMention.from_json(d["mention"])
 		if d.get("gif", null) != null:
 			result.gif = Gif.from_json(d["gif"])
 		return result
 	
 
 
-## Optional . Metadata pertaining to the cheermote.
-## #/components/schemas/ChannelChatMessageEvent/Message/Fragments/Cheermote
-class Cheermote extends TwitchData:
-
-	## The name portion of the Cheermote string that you use in chat to cheer Bits, converted to lowercase. The full Cheermote string is the concatenation of {prefix} + {number of Bits}. For example , if the prefix is "cheer" and you want to cheer 100 Bits, the full Cheermote string is cheer100. When the Cheermote string is entered in chat, Twitch converts it to the image associated with the Bits tier that was cheered.
-	@export var prefix: String:
-		set(val):
-			prefix = val
-			track_data(&"prefix", val)
-	
-	## The amount of Bits cheered.
-	@export var bits: int:
-		set(val):
-			bits = val
-			track_data(&"bits", val)
-	
-	## The tier level of the cheermote.
-	@export var tier: int:
-		set(val):
-			tier = val
-			track_data(&"tier", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Cheermote:
-		var cheermote: Cheermote = Cheermote.new()
-		return cheermote
-	
-	
-	static func from_json(d: Dictionary) -> Cheermote:
-		var result: Cheermote = Cheermote.new()
-		if d.get("prefix", null) != null:
-			result.prefix = d["prefix"]
-		if d.get("bits", null) != null:
-			result.bits = d["bits"]
-		if d.get("tier", null) != null:
-			result.tier = d["tier"]
-		return result
-	
-
-
-## Optional . Metadata pertaining to the emote.
+## Metadata pertaining to the emote.
 ## #/components/schemas/ChannelChatMessageEvent/Message/Fragments/Emote
 class Emote extends TwitchData:
 
@@ -388,7 +346,7 @@ class Emote extends TwitchData:
 			owner_id = val
 			track_data(&"owner_id", val)
 	
-	## The formats that the emote is available in. For example, if the emote is available only as a static PNG, the array contains only static. But if the emote is available as a static PNG and an animated GIF, the array contains static and animated. The possible formats are: animated - An animated GIF is available for this emote. static - A static PNG file is available for this emote.
+	## The formats that the emote is available in. For example, if the emote is available only as a static PNG, the array contains only static. But if the emote is available as a static PNG and an animated GIF, the array contains static and animated. Possible values: animated: An animated GIF is available for this emote., static: A static PNG file is available for this emote.
 	@export var format: Array[String]:
 		set(val):
 			format = val
@@ -417,49 +375,7 @@ class Emote extends TwitchData:
 	
 
 
-## Optional . Metadata pertaining to the mention.
-## #/components/schemas/ChannelChatMessageEvent/Message/Fragments/Mention
-class Mention extends TwitchData:
-
-	## The user ID of the mentioned user.
-	@export var user_id: String:
-		set(val):
-			user_id = val
-			track_data(&"user_id", val)
-	
-	## The user name of the mentioned user.
-	@export var user_name: String:
-		set(val):
-			user_name = val
-			track_data(&"user_name", val)
-	
-	## The user login of the mentioned user.
-	@export var user_login: String:
-		set(val):
-			user_login = val
-			track_data(&"user_login", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Mention:
-		var mention: Mention = Mention.new()
-		return mention
-	
-	
-	static func from_json(d: Dictionary) -> Mention:
-		var result: Mention = Mention.new()
-		if d.get("user_id", null) != null:
-			result.user_id = d["user_id"]
-		if d.get("user_name", null) != null:
-			result.user_name = d["user_name"]
-		if d.get("user_login", null) != null:
-			result.user_login = d["user_login"]
-		return result
-	
-
-
-## Optional . Metadata pertaining to the GIF.
+## Metadata pertaining to the GIF.
 ## #/components/schemas/ChannelChatMessageEvent/Message/Fragments/Gif
 class Gif extends TwitchData:
 
@@ -493,49 +409,7 @@ class Gif extends TwitchData:
 	
 
 
-## List of chat badges.
-## #/components/schemas/ChannelChatMessageEvent/Badges
-class Badges extends TwitchData:
-
-	## An ID that identifies this set of chat badges. For example, Bits or Subscriber.
-	@export var set_id: String:
-		set(val):
-			set_id = val
-			track_data(&"set_id", val)
-	
-	## An ID that identifies this version of the badge. The ID can be any value. For example, for Bits, the ID is the Bits tier level, but for World of Warcraft, it could be Alliance or Horde.
-	@export var id: String:
-		set(val):
-			id = val
-			track_data(&"id", val)
-	
-	## Contains metadata related to the chat badges in the badges tag. Currently, this tag contains metadata only for subscriber badges, to indicate the number of months the user has been a subscriber.
-	@export var info: String:
-		set(val):
-			info = val
-			track_data(&"info", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Badges:
-		var badges: Badges = Badges.new()
-		return badges
-	
-	
-	static func from_json(d: Dictionary) -> Badges:
-		var result: Badges = Badges.new()
-		if d.get("set_id", null) != null:
-			result.set_id = d["set_id"]
-		if d.get("id", null) != null:
-			result.id = d["id"]
-		if d.get("info", null) != null:
-			result.info = d["info"]
-		return result
-	
-
-
-## Optional . Metadata if this message is a cheer.
+## Metadata if this message is a cheer.
 ## #/components/schemas/ChannelChatMessageEvent/Cheer
 class Cheer extends TwitchData:
 
@@ -561,7 +435,7 @@ class Cheer extends TwitchData:
 	
 
 
-## Optional . Metadata if this message is a reply.
+## Metadata if this message is a reply.
 ## #/components/schemas/ChannelChatMessageEvent/Reply
 class Reply extends TwitchData:
 
@@ -647,47 +521,5 @@ class Reply extends TwitchData:
 			result.thread_user_name = d["thread_user_name"]
 		if d.get("thread_user_login", null) != null:
 			result.thread_user_login = d["thread_user_login"]
-		return result
-	
-
-
-## Optional . The list of chat badges for the chatter in the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
-## #/components/schemas/ChannelChatMessageEvent/SourceBadges
-class SourceBadges extends TwitchData:
-
-	## The ID that identifies this set of chat badges. For example, Bits or Subscriber.
-	@export var set_id: String:
-		set(val):
-			set_id = val
-			track_data(&"set_id", val)
-	
-	## The ID that identifies this version of the badge. The ID can be any value. For example, for Bits, the ID is the Bits tier level, but for World of Warcraft, it could be Alliance or Horde.
-	@export var id: String:
-		set(val):
-			id = val
-			track_data(&"id", val)
-	
-	## Contains metadata related to the chat badges in the badges tag. Currently, this tag contains metadata only for subscriber badges, to indicate the number of months the user has been a subscriber.
-	@export var info: String:
-		set(val):
-			info = val
-			track_data(&"info", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> SourceBadges:
-		var source_badges: SourceBadges = SourceBadges.new()
-		return source_badges
-	
-	
-	static func from_json(d: Dictionary) -> SourceBadges:
-		var result: SourceBadges = SourceBadges.new()
-		if d.get("set_id", null) != null:
-			result.set_id = d["set_id"]
-		if d.get("id", null) != null:
-			result.id = d["id"]
-		if d.get("info", null) != null:
-			result.info = d["info"]
 		return result
 	

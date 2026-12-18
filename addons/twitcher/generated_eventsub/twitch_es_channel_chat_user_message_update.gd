@@ -83,7 +83,7 @@ class Event extends TwitchData:
 			user_name = val
 			track_data(&"user_name", val)
 	
-	## The message's status. Possible values are: approved denied invalid
+	## The message's status. Possible values: approved, denied, invalid
 	@export var status: String:
 		set(val):
 			status = val
@@ -96,7 +96,7 @@ class Event extends TwitchData:
 			track_data(&"message_id", val)
 	
 	## The body of the message.
-	@export var message: Message:
+	@export var message: TwitchESMessage:
 		set(val):
 			message = val
 			track_data(&"message", val)
@@ -128,167 +128,6 @@ class Event extends TwitchData:
 		if d.get("message_id", null) != null:
 			result.message_id = d["message_id"]
 		if d.get("message", null) != null:
-			result.message = Message.from_json(d["message"])
-		return result
-	
-
-
-## The body of the message.
-## #/components/schemas/ChannelChatUserMessageUpdateEvent/Message
-class Message extends TwitchData:
-
-	## The contents of the message caught by automod.
-	@export var text: String:
-		set(val):
-			text = val
-			track_data(&"text", val)
-	
-	## Ordered list of chat message fragments.
-	@export var fragments: Array[Fragments]:
-		set(val):
-			fragments = val
-			track_data(&"fragments", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Message:
-		var message: Message = Message.new()
-		return message
-	
-	
-	static func from_json(d: Dictionary) -> Message:
-		var result: Message = Message.new()
-		if d.get("text", null) != null:
-			result.text = d["text"]
-		if d.get("fragments", null) != null:
-			for value in d["fragments"]:
-				result.fragments.append(Fragments.from_json(value))
-		return result
-	
-
-
-## Ordered list of chat message fragments.
-## #/components/schemas/ChannelChatUserMessageUpdateEvent/Message/Fragments
-class Fragments extends TwitchData:
-
-	## The type of message fragment. Possible values: text, emote, cheermote.
-	@export var type: String:
-		set(val):
-			type = val
-			track_data(&"type", val)
-	
-	## Message text in a fragment.
-	@export var text: String:
-		set(val):
-			text = val
-			track_data(&"text", val)
-	
-	## Optional. Metadata pertaining to the emote.
-	@export var emote: Emote:
-		set(val):
-			emote = val
-			track_data(&"emote", val)
-	
-	## Optional. Metadata pertaining to the cheermote.
-	@export var cheermote: Cheermote:
-		set(val):
-			cheermote = val
-			track_data(&"cheermote", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Fragments:
-		var fragments: Fragments = Fragments.new()
-		return fragments
-	
-	
-	static func from_json(d: Dictionary) -> Fragments:
-		var result: Fragments = Fragments.new()
-		if d.get("type", null) != null:
-			result.type = d["type"]
-		if d.get("text", null) != null:
-			result.text = d["text"]
-		if d.get("emote", null) != null:
-			result.emote = Emote.from_json(d["emote"])
-		if d.get("cheermote", null) != null:
-			result.cheermote = Cheermote.from_json(d["cheermote"])
-		return result
-	
-
-
-## Optional. Metadata pertaining to the emote.
-## #/components/schemas/ChannelChatUserMessageUpdateEvent/Message/Fragments/Emote
-class Emote extends TwitchData:
-
-	## An ID that uniquely identifies this emote.
-	@export var id: String:
-		set(val):
-			id = val
-			track_data(&"id", val)
-	
-	## An ID that identifies the emote set that the emote belongs to.
-	@export var emote_set_id: String:
-		set(val):
-			emote_set_id = val
-			track_data(&"emote_set_id", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Emote:
-		var emote: Emote = Emote.new()
-		return emote
-	
-	
-	static func from_json(d: Dictionary) -> Emote:
-		var result: Emote = Emote.new()
-		if d.get("id", null) != null:
-			result.id = d["id"]
-		if d.get("emote_set_id", null) != null:
-			result.emote_set_id = d["emote_set_id"]
-		return result
-	
-
-
-## Optional. Metadata pertaining to the cheermote.
-## #/components/schemas/ChannelChatUserMessageUpdateEvent/Message/Fragments/Cheermote
-class Cheermote extends TwitchData:
-
-	## The name portion of the Cheermote string that you use in chat to cheer Bits, converted to lowercase. The full Cheermote string is the concatenation of {prefix} + {number of Bits}. For example , if the prefix is "cheer" and you want to cheer 100 Bits, the full Cheermote string is cheer100. When the Cheermote string is entered in chat, Twitch converts it to the image associated with the Bits tier that was cheered.
-	@export var prefix: String:
-		set(val):
-			prefix = val
-			track_data(&"prefix", val)
-	
-	## The amount of Bits cheered.
-	@export var bits: int:
-		set(val):
-			bits = val
-			track_data(&"bits", val)
-	
-	## The tier level of the cheermote.
-	@export var tier: int:
-		set(val):
-			tier = val
-			track_data(&"tier", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Cheermote:
-		var cheermote: Cheermote = Cheermote.new()
-		return cheermote
-	
-	
-	static func from_json(d: Dictionary) -> Cheermote:
-		var result: Cheermote = Cheermote.new()
-		if d.get("prefix", null) != null:
-			result.prefix = d["prefix"]
-		if d.get("bits", null) != null:
-			result.bits = d["bits"]
-		if d.get("tier", null) != null:
-			result.tier = d["tier"]
+			result.message = TwitchESMessage.from_json(d["message"])
 		return result
 	

@@ -86,7 +86,7 @@ class Event extends TwitchData:
 			channel_points_voting = val
 			track_data(&"channel_points_voting", val)
 	
-	## The status of the poll. Valid values are completed , archived , and terminated .
+	## The status of the poll. Valid values are completed, archived, and terminated.
 	@export var status: String:
 		set(val):
 			status = val

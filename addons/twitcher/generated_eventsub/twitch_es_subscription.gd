@@ -7,7 +7,7 @@ extends TwitchData
 ## #/components/schemas/Subscription
 class_name TwitchESSubscription
 	
-## The Subscription ID of the Subscription
+## The Subscription ID of the subscription.
 @export var id: String:
 	set(val):
 		id = val
@@ -49,6 +49,12 @@ class_name TwitchESSubscription
 		created_at = val
 		track_data(&"created_at", val)
 
+## Transport-specific parameters.
+@export var transport: Transport:
+	set(val):
+		transport = val
+		track_data(&"transport", val)
+
 
 
 ## Constructor with all required fields.
@@ -73,5 +79,65 @@ static func from_json(d: Dictionary) -> TwitchESSubscription:
 		result.condition = d["condition"]
 	if d.get("created_at", null) != null:
 		result.created_at = d["created_at"]
+	if d.get("transport", null) != null:
+		result.transport = Transport.from_json(d["transport"])
 	return result
 
+
+
+## Transport-specific parameters.
+## #/components/schemas/Subscription/Transport
+class Transport extends TwitchData:
+
+	## The transport method for EventSub. Possible values: webhook, websocket, conduit
+	@export var method: String:
+		set(val):
+			method = val
+			track_data(&"method", val)
+	
+	## The callback URL where notifications are sent. The URL must use the HTTPS protocol and port 443. See Processing an Event. Specify this field only if method is set to webhook. NOTE: Redirects are not followed.
+	@export var callback: String:
+		set(val):
+			callback = val
+			track_data(&"callback", val)
+	
+	## The secret used to verify the signature. The secret must be an ASCII string that's a minimum of 10 characters long and a maximum of 100 characters long. For information about how the secret is used, see Verifying the event message. Specify this field only if the method is set to webhook.
+	@export var secret: String:
+		set(val):
+			secret = val
+			track_data(&"secret", val)
+	
+	## An ID that identifies the WebSocket to send notifications to. When you connect to EventSub using WebSockets, the server returns the ID in the Welcome message. Specify this field only if the method is set to websocket.
+	@export var session_id: String:
+		set(val):
+			session_id = val
+			track_data(&"session_id", val)
+	
+	## An ID that identifies the conduit to send this notification to. When you create a conduit, the server returns the ID in the API response. Specify this field only if the method is set to conduit.
+	@export var conduit_id: String:
+		set(val):
+			conduit_id = val
+			track_data(&"conduit_id", val)
+	
+	
+	
+	## Constructor with all required fields.
+	static func create() -> Transport:
+		var transport: Transport = Transport.new()
+		return transport
+	
+	
+	static func from_json(d: Dictionary) -> Transport:
+		var result: Transport = Transport.new()
+		if d.get("method", null) != null:
+			result.method = d["method"]
+		if d.get("callback", null) != null:
+			result.callback = d["callback"]
+		if d.get("secret", null) != null:
+			result.secret = d["secret"]
+		if d.get("session_id", null) != null:
+			result.session_id = d["session_id"]
+		if d.get("conduit_id", null) != null:
+			result.conduit_id = d["conduit_id"]
+		return result
+	

@@ -18,7 +18,7 @@ class Metadata extends TwitchEventsub.Metadata:
 class Payload extends RefCounted:
 	## An object that contains information about your subscription.
 	var subscription: Subscription;
-	## The event’s data. For information about the event’s data, see the subscription type’s description in Subscription Types. https://dev.twitch.tv/docs/eventsub/eventsub-subscription-types
+	## The event’s data. For information about the event’s data, see the subscription type’s description in Subscription Types. https://dev.twitch.tv/docs/eventsub/reference/
 	var event: Dictionary;
 
 	func _init(d: Dictionary) -> void:
@@ -40,7 +40,7 @@ class Subscription extends RefCounted:
 	var version: String;
 	## The event’s cost. See Subscription limits. (https://dev.twitch.tv/docs/eventsub/manage-subscriptions#subscription-limits)
 	var cost: int;
-	## The conditions under which the event fires. For example, if you requested notifications when a broadcaster gets a new follower, this object contains the broadcaster’s ID. For information about the condition’s data, see the subscription type’s description in Subscription types. (https://dev.twitch.tv/docs/eventsub/eventsub-subscription-types)
+	## The conditions under which the event fires. For example, if you requested notifications when a broadcaster gets a new follower, this object contains the broadcaster’s ID. For information about the condition’s data, see the subscription type’s description in Subscription types. (https://dev.twitch.tv/docs/eventsub/reference/)
 	var condition: Dictionary;
 	## An object that contains information about the transport used for notifications.
 	var transport: Transport;

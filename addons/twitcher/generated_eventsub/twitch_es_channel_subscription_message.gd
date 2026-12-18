@@ -81,7 +81,7 @@ class Event extends TwitchData:
 			track_data(&"tier", val)
 	
 	## An object that contains the resubscription message and emote information needed to recreate the message.
-	@export var message: TwitchESMessage:
+	@export var message: Message:
 		set(val):
 			message = val
 			track_data(&"message", val)
@@ -129,12 +129,47 @@ class Event extends TwitchData:
 		if d.get("tier", null) != null:
 			result.tier = d["tier"]
 		if d.get("message", null) != null:
-			result.message = TwitchESMessage.from_json(d["message"])
+			result.message = Message.from_json(d["message"])
 		if d.get("cumulative_months", null) != null:
 			result.cumulative_months = d["cumulative_months"]
 		if d.get("streak_months", null) != null:
 			result.streak_months = d["streak_months"]
 		if d.get("duration_months", null) != null:
 			result.duration_months = d["duration_months"]
+		return result
+	
+
+
+## An object that contains the resubscription message and emote information needed to recreate the message.
+## #/components/schemas/ChannelSubscriptionMessageEvent/Message
+class Message extends TwitchData:
+
+	## The text of the resubscription chat message.
+	@export var text: String:
+		set(val):
+			text = val
+			track_data(&"text", val)
+	
+	## An array that includes the emote ID and start and end positions for where the emote appears in the text.
+	@export var emotes: Array[TwitchESEmotes]:
+		set(val):
+			emotes = val
+			track_data(&"emotes", val)
+	
+	
+	
+	## Constructor with all required fields.
+	static func create() -> Message:
+		var message: Message = Message.new()
+		return message
+	
+	
+	static func from_json(d: Dictionary) -> Message:
+		var result: Message = Message.new()
+		if d.get("text", null) != null:
+			result.text = d["text"]
+		if d.get("emotes", null) != null:
+			for value in d["emotes"]:
+				result.emotes.append(TwitchESEmotes.from_json(value))
 		return result
 	

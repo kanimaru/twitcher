@@ -122,7 +122,7 @@ func test_v1_notification_still_decodes_with_the_v1_class() -> void:
 			_make_notification("channel.moderate", "1", _moderate_v2_event()))
 
 	assert_eq(event.type.version, &"1")
-	assert_true(event.type.documentation_link.ends_with("#channelmoderate"))
+	assert_true(event.type.documentation_link.ends_with("#channel-moderate"))
 	assert_false("warn" in event.typed_data, "v1 class has no warn field")
 
 

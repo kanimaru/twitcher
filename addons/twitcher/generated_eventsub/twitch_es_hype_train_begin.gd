@@ -62,7 +62,7 @@ class Event extends TwitchData:
 			broadcaster_user_name = val
 			track_data(&"broadcaster_user_name", val)
 	
-	## The total amount contributed. If type is bits, total represents the amount of Bits used. If type is subscription, total is 500, 1000, or 2500 to represent tier 1, 2, or 3 subscriptions, respectively.
+	## Total points contributed to the Hype Train.
 	@export var total: int:
 		set(val):
 			total = val
@@ -86,30 +86,6 @@ class Event extends TwitchData:
 			top_contributions = val
 			track_data(&"top_contributions", val)
 	
-	## The ID of the user that made the contribution.
-	@export var user_id: String:
-		set(val):
-			user_id = val
-			track_data(&"user_id", val)
-	
-	## The user's login name.
-	@export var user_login: String:
-		set(val):
-			user_login = val
-			track_data(&"user_login", val)
-	
-	## The user's display name.
-	@export var user_name: String:
-		set(val):
-			user_name = val
-			track_data(&"user_name", val)
-	
-	## The type of the Hype Train. Possible values are: treasure golden_kappa regular
-	@export var type: String:
-		set(val):
-			type = val
-			track_data(&"type", val)
-	
 	## The current level of the Hype Train.
 	@export var level: int:
 		set(val):
@@ -128,8 +104,8 @@ class Event extends TwitchData:
 			all_time_high_total = val
 			track_data(&"all_time_high_total", val)
 	
-	## Optional. Non-null for a shared Hype Train. Contains the list of broadcasters in the shared Hype Train.
-	@export var shared_train_participants: Array[SharedTrainParticipants]:
+	## Non-null for a shared Hype Train. Contains the list of broadcasters in the shared Hype Train.
+	@export var shared_train_participants: Array[TwitchESSharedTrainParticipants]:
 		set(val):
 			shared_train_participants = val
 			track_data(&"shared_train_participants", val)
@@ -145,6 +121,12 @@ class Event extends TwitchData:
 		set(val):
 			expires_at = val
 			track_data(&"expires_at", val)
+	
+	## The type of the Hype Train. Possible values: treasure, golden_kappa, regular
+	@export var type: String:
+		set(val):
+			type = val
+			track_data(&"type", val)
 	
 	## Indicates if the Hype Train is shared. When true, shared_train_participants will contain the list of broadcasters the train is shared with.
 	@export var is_shared_train: bool:
@@ -179,14 +161,6 @@ class Event extends TwitchData:
 		if d.get("top_contributions", null) != null:
 			for value in d["top_contributions"]:
 				result.top_contributions.append(TwitchESTopContributions.from_json(value))
-		if d.get("user_id", null) != null:
-			result.user_id = d["user_id"]
-		if d.get("user_login", null) != null:
-			result.user_login = d["user_login"]
-		if d.get("user_name", null) != null:
-			result.user_name = d["user_name"]
-		if d.get("type", null) != null:
-			result.type = d["type"]
 		if d.get("level", null) != null:
 			result.level = d["level"]
 		if d.get("all_time_high_level", null) != null:
@@ -195,54 +169,14 @@ class Event extends TwitchData:
 			result.all_time_high_total = d["all_time_high_total"]
 		if d.get("shared_train_participants", null) != null:
 			for value in d["shared_train_participants"]:
-				result.shared_train_participants.append(SharedTrainParticipants.from_json(value))
+				result.shared_train_participants.append(TwitchESSharedTrainParticipants.from_json(value))
 		if d.get("started_at", null) != null:
 			result.started_at = d["started_at"]
 		if d.get("expires_at", null) != null:
 			result.expires_at = d["expires_at"]
+		if d.get("type", null) != null:
+			result.type = d["type"]
 		if d.get("is_shared_train", null) != null:
 			result.is_shared_train = d["is_shared_train"]
-		return result
-	
-
-
-## Optional. Non-null for a shared Hype Train. Contains the list of broadcasters in the shared Hype Train.
-## #/components/schemas/HypeTrainBeginEvent/SharedTrainParticipants
-class SharedTrainParticipants extends TwitchData:
-
-	## The ID of the broadcaster participating in the shared Hype Train.
-	@export var broadcaster_user_id: String:
-		set(val):
-			broadcaster_user_id = val
-			track_data(&"broadcaster_user_id", val)
-	
-	## The login of the broadcaster participating in the shared Hype Train.
-	@export var broadcaster_user_login: String:
-		set(val):
-			broadcaster_user_login = val
-			track_data(&"broadcaster_user_login", val)
-	
-	## The display name of the broadcaster participating in the shared Hype Train.
-	@export var broadcaster_user_name: String:
-		set(val):
-			broadcaster_user_name = val
-			track_data(&"broadcaster_user_name", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> SharedTrainParticipants:
-		var shared_train_participants: SharedTrainParticipants = SharedTrainParticipants.new()
-		return shared_train_participants
-	
-	
-	static func from_json(d: Dictionary) -> SharedTrainParticipants:
-		var result: SharedTrainParticipants = SharedTrainParticipants.new()
-		if d.get("broadcaster_user_id", null) != null:
-			result.broadcaster_user_id = d["broadcaster_user_id"]
-		if d.get("broadcaster_user_login", null) != null:
-			result.broadcaster_user_login = d["broadcaster_user_login"]
-		if d.get("broadcaster_user_name", null) != null:
-			result.broadcaster_user_name = d["broadcaster_user_name"]
 		return result
 	

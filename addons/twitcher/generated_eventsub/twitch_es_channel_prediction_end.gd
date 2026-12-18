@@ -74,13 +74,13 @@ class Event extends TwitchData:
 			winning_outcome_id = val
 			track_data(&"winning_outcome_id", val)
 	
-	## An array of outcomes for the Channel Points Prediction. Includes top_predictors .
+	## An array of outcomes for the Channel Points Prediction. Includes top_predictors.
 	@export var outcomes: Array[TwitchESOutcomes]:
 		set(val):
 			outcomes = val
 			track_data(&"outcomes", val)
 	
-	## The status of the Channel Points Prediction. Valid values are resolved and canceled .
+	## The status of the Channel Points Prediction. Valid values are resolved and canceled.
 	@export var status: String:
 		set(val):
 			status = val

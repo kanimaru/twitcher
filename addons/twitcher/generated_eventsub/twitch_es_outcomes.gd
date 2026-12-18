@@ -19,7 +19,7 @@ class_name TwitchESOutcomes
 		title = val
 		track_data(&"title", val)
 
-## The color for the outcome. Valid values are pink and blue .
+## The color for the outcome. Valid values are pink and blue.
 @export var color: String:
 	set(val):
 		color = val

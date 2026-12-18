@@ -336,7 +336,7 @@ func _add_action(sub: TwitchEventsubConfig, subscribe: bool) -> void:
 	_execute_action_stack()
 
 
-## Refer to https://dev.twitch.tv/docs/eventsub/eventsub-subscription-types/
+## Refer to https://dev.twitch.tv/docs/eventsub/reference/
 ## for details on which API versions are available and which conditions are required.
 func _subscribe(subscription: TwitchEventsubConfig) -> String:
 	var event_name: StringName = subscription.definition.value

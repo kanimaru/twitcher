@@ -265,7 +265,7 @@ func load_profile_image(user: TwitchUser) -> ImageTexture:
 #region EventSub
 
 
-## Refer to https://dev.twitch.tv/docs/eventsub/eventsub-subscription-types/ for details on
+## Refer to https://dev.twitch.tv/docs/eventsub/reference/ for details on
 ## which API versions are available and which conditions are required.
 func subscribe_event(definition: TwitchEventsubDefinition, conditions: Dictionary) -> TwitchEventsubConfig:
 	if definition == null:
