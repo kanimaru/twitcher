@@ -11,7 +11,7 @@ extends Twitcher
 ## subscription yet. Otherwise the subscription has to be configured on the [TwitchEventsub] or
 ## made manually.
 class_name TwitchEventListener
-static var _log : TwitchLogger = TwitchLogger.new("TwitchEventListener")
+static var _log : TwitchLogger = TwitchLogger.new(&"TwitchEventListener")
 
 ## Eventsub to listen the events. (Can be empty will automatically look for first [TwitchEventsub] in the scene tree)
 @export var eventsub: TwitchEventsub:

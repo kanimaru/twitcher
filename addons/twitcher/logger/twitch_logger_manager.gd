@@ -45,13 +45,14 @@ static func _static_init() -> void:
 	TwitchLogDebuggerRelay.install_if_attached()
 
 
-## Registers the logger and sets the enabled state from its project setting.
+## Registers the logger and sets the enabled state from its project setting,
+## which it only reads: loggers are created while scripts load, on any thread.
 static func register(logger: TwitchLogger) -> void:
 	log_registry[logger.context_name] = logger
-	var property: TwitchProperty = TwitchLogContexts.property_for(logger.context_name)
-	if property.get_val() != TwitchLogContexts.MODE_OFF:
+	var mode: String = TwitchLogContexts.stored_mode(logger.context_name)
+	if mode != TwitchLogContexts.MODE_OFF:
 		logger.set_enabled(true)
-	if property.get_val() == TwitchLogContexts.MODE_DEBUG:
+	if mode == TwitchLogContexts.MODE_DEBUG:
 		logger.debug = true
 
 

@@ -9,14 +9,14 @@ extends RefCounted
 ## [code]twitcher/logs/<Context>[/code]. Other handlers, like the log file,
 ## filter on their own, so a message can reach them while the console is off.
 ## [codeblock]
-## static var _log: TwitchLogger = TwitchLogger.new("MyNode")
+## static var _log: TwitchLogger = TwitchLogger.new(&"MyNode")
 ##
 ## _log.i("Connected")
 ## _log.w("Retrying", { "attempt": 3 })
 ## [/codeblock]
 
 ## Name of the logger that will be shown in the logs
-var context_name: String
+var context_name: StringName
 ## Shown after the context name in the console, e.g. [code]"-main"[/code].
 ## Set it via [method set_suffix].
 var suffix: String
@@ -29,7 +29,7 @@ var enabled: bool
 var debug: bool
 
 
-func _init(ctx_name: String, active: bool = false, should_debug: bool = false) -> void:
+func _init(ctx_name: StringName, active: bool = false, should_debug: bool = false) -> void:
 	context_name = ctx_name
 	enabled = active
 	debug = should_debug

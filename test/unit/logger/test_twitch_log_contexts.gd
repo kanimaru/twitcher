@@ -11,6 +11,30 @@ func after_each() -> void:
 	super()
 
 
+func test_a_new_logger_reads_its_setting_without_adding_it() -> void:
+	TwitchLogger.new(CONTEXT)
+
+	assert_false(ProjectSettings.has_setting(TwitchLogContexts.setting_key(CONTEXT)))
+
+
+func test_register_settings_adds_every_twitcher_context() -> void:
+	TwitchLogContexts.register_settings()
+
+	for context: StringName in TwitchLogContexts.CONTEXTS:
+		var key: String = TwitchLogContexts.setting_key(context)
+		assert_true(ProjectSettings.has_setting(key), key)
+		assert_eq(ProjectSettings.property_get_revert(key), TwitchLogContexts.MODE_OFF, key)
+
+
+func test_every_twitcher_logger_context_is_listed() -> void:
+	var created: PackedStringArray = _logger_contexts_in("res://addons/twitcher")
+
+	assert_gt(created.size(), 10, "found the loggers")
+	for context: String in created:
+		assert_has(TwitchLogContexts.CONTEXTS, StringName(context),
+				"%s is missing from TwitchLogContexts.CONTEXTS" % context)
+
+
 func test_setting_key_lives_under_the_logs_group() -> void:
 	assert_eq(TwitchLogContexts.setting_key("TwitchAuth"), "twitcher/logs/TwitchAuth")
 
@@ -124,9 +148,28 @@ func test_known_contexts_contain_loggers_and_settings_sorted() -> void:
 
 
 func test_known_contexts_skip_the_file_and_stdout_settings() -> void:
-	TwitchLogSettings.from_project()
+	TwitchLogSettings.register_settings()
 
 	var contexts: PackedStringArray = TwitchLogContexts.known_contexts()
 
 	for name: String in ["file", "stdout", "capture_engine", "file/level", "stdout/level"]:
 		assert_false(contexts.has(name), name)
+
+
+## The context of every [code]TwitchLogger.new[/code] in the scripts below
+## [param folder], doc comments left out.
+func _logger_contexts_in(folder: String) -> PackedStringArray:
+	var pattern: RegEx = RegEx.create_from_string("^[^#]*TwitchLogger\\.new\\(&?\"([^\"]+)\"")
+	var contexts: PackedStringArray = []
+	for file: String in DirAccess.get_files_at(folder):
+		if file.get_extension() != "gd":
+			continue
+		for line: String in FileAccess.get_file_as_string(folder.path_join(file)).split("\n"):
+			var found: RegExMatch = pattern.search(line)
+			if found != null and not contexts.has(found.get_string(1)):
+				contexts.append(found.get_string(1))
+	for directory: String in DirAccess.get_directories_at(folder):
+		for context: String in _logger_contexts_in(folder.path_join(directory)):
+			if not contexts.has(context):
+				contexts.append(context)
+	return contexts

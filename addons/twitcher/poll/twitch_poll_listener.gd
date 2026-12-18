@@ -11,7 +11,7 @@ extends Twitcher
 ## - [signal poll_terminated]: A poll has ended early (before the duration has run out). Poll is still shown on stream.[br]
 ## - [signal poll_archived]: A poll was either (terminated or completed) and is not shown on stream anymore.
 class_name TwitchPollListener
-static var _log: TwitchLogger = TwitchLogger.new("TwitchPollListener")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchPollListener")
 
 
 ## The [TwitchEventSub] for subscribing. If left empty, the Node attempts to fetch the [TwitchEventsub] itself.

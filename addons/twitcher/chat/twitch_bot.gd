@@ -8,7 +8,7 @@ extends Twitcher
 ## See also https://dev.twitch.tv/docs/api/reference/#send-chat-message
 class_name TwitchBot
 
-static var _log: TwitchLogger = TwitchLogger.new("TwitchBot")
+static var _log: TwitchLogger = TwitchLogger.new(&"TwitchBot")
 static var instance: TwitchBot
 
 const TWITCH_BOT_SCOPES = preload("res://addons/twitcher/chat/twitch_bot_scopes.tres")
