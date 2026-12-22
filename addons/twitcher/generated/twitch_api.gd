@@ -16,7 +16,8 @@ const MAX_AUTH_ERRORS: int = 3
 ## another don't hammer the token endpoint.
 const REFRESH_COOLDOWN_MSEC: int = 60 * 1000
 
-## Called when the API returns unauthenticated mostly cause the accesstoken is expired
+## Not emitted any more: a refused token gets refreshed through [method OAuthToken.request_refresh].
+## @deprecated: Kept so existing connections still load, goes in the next major version.
 signal unauthenticated
 
 ## Called when the API answers 401 (token invalid or scopes missing) or 403 (not allowed)
