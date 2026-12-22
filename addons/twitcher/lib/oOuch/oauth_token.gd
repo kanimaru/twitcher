@@ -50,6 +50,9 @@ signal authorized
 ## Called when a token request finishes (success or failure) to unblock concurrent requests
 signal request_finished
 
+## Called when a user of the token found it refused, the token handler refreshes it
+signal refresh_requested
+
 ## Is currently requesting tokens
 var is_requesting: bool = false
 
@@ -149,6 +152,11 @@ func remove_tokens() -> void:
 		logInfo("Token %s got revoked" % self)
 	else:
 		logInfo("Token %s not found" % self)
+
+
+## Asks the token handler for new tokens, for example after an API refused the access token.
+func request_refresh() -> void:
+	refresh_requested.emit()
 
 
 func get_refresh_token() -> String:

@@ -21,6 +21,9 @@ static var instance: TwitchAPI
 
 ## Maximal tries to reauthrorize before giving up the request.
 const MAX_AUTH_ERRORS: int = 3
+## Least time between two token refreshes this API asks for, so calls refused one after
+## another don't hammer the token endpoint.
+const REFRESH_COOLDOWN_MSEC: int = 60 * 1000
 
 ## Called when the API returns unauthenticated mostly cause the accesstoken is expired
 signal unauthenticated
@@ -43,6 +46,8 @@ signal unauthorized
 
 ## Client to make HTTP requests
 var client: BufferedHTTPClient
+
+var _last_refresh_request_msec: int = -REFRESH_COOLDOWN_MSEC
 
 
 func _ready() -> void:
@@ -92,8 +97,14 @@ func request(path: String, method: int, body: Variant = "", content_type: String
 		return await retry(req, res, path, method, body, content_type, error_count + 1)
 
 	match res.response_code:
-		401: # Token expired / or missing permissions
-			_log.e("'%s' is unauthorized. It is probably your scopes." % path)
+		401: # Token invalid or expired, or a scope is missing
+			var message: String = res.response_data.get_string_from_utf8()
+			# A new token has the same scopes, a refresh only helps an invalid token.
+			if message.contains("Missing scope"):
+				_log.e("'%s' is unauthorized: %s" % [path, message])
+			else:
+				_log.e("'%s' is unauthorized, the token is refused. Refreshing it." % path)
+				_request_refresh()
 			unauthorized.emit()
 		403: # Not allowed, a new token of the same scopes would not change that
 			_log.e("'%s' is forbidden." % path)
@@ -117,6 +128,14 @@ func retry(request: BufferedHTTPClient.RequestData,
 		var empty_response: BufferedHTTPClient.ResponseData = client.empty_response(request)
 		empty_response.response_code = response.response_code
 		return empty_response
+
+
+func _request_refresh() -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _last_refresh_request_msec < REFRESH_COOLDOWN_MSEC:
+		return
+	_last_refresh_request_msec = now
+	token.request_refresh()
 
 
 func _handle_error(method_name: String, response: BufferedHTTPClient.ResponseData) -> void:
