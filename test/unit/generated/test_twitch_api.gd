@@ -8,6 +8,8 @@ static var _next_port: int = 48331
 var _server: HTTPServer
 var _api: TwitchAPI
 var _status: String
+## Answers sent before falling back to [member _status], first one first.
+var _statuses: Array[String]
 var _body: String
 var _requests: int
 
@@ -15,6 +17,7 @@ var _requests: int
 func before_each() -> void:
 	super()
 	_requests = 0
+	_statuses = []
 	_body = "{\"message\":\"refused\"}"
 	var port: int = _next_port
 	_next_port += 1
@@ -40,7 +43,8 @@ func _on_request(client: HTTPServer.Client) -> void:
 		return
 	client.peer.get_data(client.peer.get_available_bytes())
 	_requests += 1
-	_server.send_response(client, _status, _body.to_utf8_buffer())
+	var status: String = _status if _statuses.is_empty() else _statuses.pop_front()
+	_server.send_response(client, status, _body.to_utf8_buffer())
 
 
 func _request(result: Array[BufferedHTTPClient.ResponseData]) -> void:
@@ -111,3 +115,33 @@ func test_refused_calls_in_a_row_ask_for_one_refresh() -> void:
 	await _request_once("401 Unauthorized", "{\"message\":\"Invalid OAuth token\"}")
 
 	assert_signal_emit_count(_api.token, "refresh_requested", 1)
+
+
+## Stands in for the token handler: the refresh hands out a new access token a frame later.
+func _refresh_with_a_new_token() -> void:
+	_api.token.is_requesting = true
+	await get_tree().process_frame
+	_api.token._access_token = "refreshed"
+	_api.token.is_requesting = false
+	_api.token.request_finished.emit()
+
+
+func test_a_refused_call_is_retried_after_a_refresh() -> void:
+	_api.token.refresh_requested.connect(_refresh_with_a_new_token)
+	_statuses = ["401 Unauthorized"]
+	watch_signals(_api)
+
+	await _request_once("200 OK", "{\"data\":[]}")
+
+	assert_eq(_requests, 2, "retried once")
+	assert_signal_not_emitted(_api, "unauthorized")
+
+
+func test_a_call_refused_again_after_the_refresh_is_not_retried_twice() -> void:
+	_api.token.refresh_requested.connect(_refresh_with_a_new_token)
+	watch_signals(_api)
+
+	await _request_once("401 Unauthorized", "{\"message\":\"Invalid OAuth token\"}")
+
+	assert_eq(_requests, 2, "retried once")
+	assert_signal_emit_count(_api, "unauthorized", 1)

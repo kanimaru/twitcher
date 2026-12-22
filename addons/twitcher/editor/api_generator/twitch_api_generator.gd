@@ -74,9 +74,12 @@ func _get_configuration_warnings() -> PackedStringArray:
 	return result
 
 
-func request(path: String, method: int, body: Variant = "", content_type: String = "", error_count: int = 0) -> BufferedHTTPClient.ResponseData:
+## [param retried_after_refresh] is set on the one retry after a refused token got refreshed.
+func request(path: String, method: int, body: Variant = "", content_type: String = "", error_count: int = 0,
+		retried_after_refresh: bool = false) -> BufferedHTTPClient.ResponseData:
+	var access_token: String = await token.get_access_token()
 	var header : Dictionary = {
-		"Authorization": "Bearer %s" % [await token.get_access_token()],
+		"Authorization": "Bearer %s" % [access_token],
 		"Client-ID": oauth_setting.client_id
 	}
 	if content_type != "":
@@ -103,9 +106,12 @@ func request(path: String, method: int, body: Variant = "", content_type: String
 			# A new token has the same scopes, a refresh only helps an invalid token.
 			if message.contains("Missing scope"):
 				_log.e("'%s' is unauthorized: %s" % [path, message])
-			else:
+			elif not retried_after_refresh:
 				_log.e("'%s' is unauthorized, the token is refused. Refreshing it." % path)
-				_request_refresh()
+				if await _refresh_access_token(access_token):
+					return await request(path, method, body, content_type, error_count, true)
+			else:
+				_log.e("'%s' is still unauthorized after the token got refreshed." % path)
 			unauthorized.emit()
 		403: # Not allowed, a new token of the same scopes would not change that
 			_log.e("'%s' is forbidden." % path)
@@ -129,6 +135,16 @@ func retry(request: BufferedHTTPClient.RequestData,
 		var empty_response: BufferedHTTPClient.ResponseData = client.empty_response(request)
 		empty_response.response_code = response.response_code
 		return empty_response
+
+
+## Returns true when the token holds another access token than [param refused_token] afterwards.
+## Waits for a refresh that is running, also one another call started.
+func _refresh_access_token(refused_token: String) -> bool:
+	if token.get_access_token() == refused_token:
+		_request_refresh()
+	if token.is_requesting:
+		await token.request_finished
+	return token.get_access_token() != refused_token
 
 
 func _request_refresh() -> void:
