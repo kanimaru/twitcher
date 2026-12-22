@@ -475,4 +475,21 @@ func test_a_forbidden_subscription_keeps_the_connection() -> void:
 	var is_closed: Callable = func() -> bool: return server.open_peers().is_empty()
 	assert_false(await wait_until(is_closed, 1.0), "the connection stays open")
 
+
+## An unauthorized subscription closed the whole connection with auto-reconnect off. The API
+## refreshes the token and retries on its own, the other subscriptions keep running.
+func test_an_unauthorized_subscription_keeps_the_connection() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_connected_eventsub(server)
+	eventsub.api = _make_refusing_api("401 Unauthorized")
+	watch_signals(eventsub)
+
+	_subscribe_follows(eventsub, 1)
+	await wait_for_signal(eventsub.subscription_failed, TIMEOUT)
+
+	assert_signal_emitted(eventsub, "subscription_failed")
+	assert_push_error("refused")
+	var is_closed: Callable = func() -> bool: return server.open_peers().is_empty()
+	assert_false(await wait_until(is_closed, 1.0), "the connection stays open")
+
 #endregion
