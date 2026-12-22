@@ -86,12 +86,10 @@ func request(path: String, method: int, body: Variant = "", content_type: String
 		401: # Token expired / or missing permissions
 			_log.e("'%s' is unauthorized. It is probably your scopes." % path)
 			unauthorized.emit()
-		403:
-			_log.i("'%s' is forbidden. Refresh token." % path)
+		403: # Not allowed, a new token of the same scopes would not change that
+			_log.e("'%s' is forbidden." % path)
 			push_error(res.response_data.get_string_from_utf8())
-			unauthenticated.emit()
-			await token.authorized
-			return await retry(req, res, path, method, body, content_type, error_count + 1)
+			unauthorized.emit()
 	return res
 
 
