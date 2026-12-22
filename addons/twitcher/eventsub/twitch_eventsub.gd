@@ -367,7 +367,6 @@ func _subscribe(subscription: TwitchEventsubConfig) -> String:
 		_log.e("Subscription failed for '%s': %s" % [data.type, reason])
 		_log.d(eventsub_response.response.response_data.get_string_from_utf8())
 		subscription_failed.emit(subscription, reason)
-		_client.close(3003, "Missing Authorization")
 		return ""
 	if eventsub_response.response.response_code < 200 || eventsub_response.response.response_code >= 300:
 		var reason: String = "Unknown error %s: %s" % [eventsub_response.response.response_code, eventsub_response.response.response_data.get_string_from_utf8()]

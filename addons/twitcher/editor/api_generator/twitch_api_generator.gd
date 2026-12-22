@@ -25,7 +25,7 @@ const MAX_AUTH_ERRORS: int = 3
 ## Called when the API returns unauthenticated mostly cause the accesstoken is expired
 signal unauthenticated
 
-## Called when the API returns 403 means there are permissions / scopes missing
+## Called when the API answers 401 (token invalid or scopes missing) or 403 (not allowed)
 signal unauthorized
 
 ## To authorize against the Twitch API
