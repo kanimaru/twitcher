@@ -25,6 +25,9 @@ signal _auth_succeed(code: String)
 ## Called when the authorization for ImplicitFlow is complete
 signal _implicit_succeed
 
+## Called when a login ends, whether it got a token or not
+signal _login_finished
+
 ## In case the authorization wasn't succesfull
 signal auth_error(error: StringName, error_description: String)
 
@@ -141,8 +144,8 @@ func login(
 	logDebug("Token (%s) is valid (%s) | scopes changed (%s) | force login (%s)" % [ token_handler.token, is_valid, scopes_changed, force])
 
 	if login_in_process:
-		logInfo("Another process tries already to login. Abort")
-		await token_handler.token.request_finished
+		logInfo("Another process tries already to login. Waiting for it.")
+		await _login_finished
 		return token_handler.is_token_valid()
 
 	if _last_login_attempt != 0 and Time.get_ticks_msec() - 60 * 1000 < _last_login_attempt:
@@ -176,6 +179,7 @@ func login(
 
 	login_in_process = false
 	_login_timeout_timer.stop()
+	_login_finished.emit()
 	return token_handler.is_token_valid()
 
 
@@ -199,6 +203,7 @@ func _on_login_timeout() -> void:
 	if token_handler.is_token_valid(): return
 	logError("Login run into a timeout. Stop all login processes.")
 	_auth_succeed.emit("")
+	_implicit_succeed.emit()
 	token_handler.token_resolved.emit(null)
 
 
@@ -243,6 +248,7 @@ func _start_login_process(
 	if cancellation_token != null:
 		cancellation_token.cancelled.connect(_stop_server.bind(response_type))
 		cancellation_token.cancelled.connect(_auth_succeed.emit.bind(""))
+		cancellation_token.cancelled.connect(_implicit_succeed.emit)
 
 	logDebug("waiting for user to login.")
 	if response_type == _AUTHTYPE_CODE:

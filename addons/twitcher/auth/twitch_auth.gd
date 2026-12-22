@@ -13,6 +13,9 @@ static var _log: TwitchLogger = TwitchLogger.new(&"TwitchAuth")
 ## The requested devicecode to show to the user for authorization
 signal device_code_requested(device_code: OAuth.OAuthDeviceCodeResponse)
 
+## Ends the wait of other [method manual_authorize] calls, whether this one succeeded or not
+signal _manual_authorization_finished(success: bool)
+
 ## Where and how to authorize.
 @export var oauth_setting: OAuthSetting:
 	set(val):
@@ -136,19 +139,21 @@ static func create_default_oauth_setting() -> OAuthSetting:
 	return oauth_setting
 
 
+## Authorizes [param token_to_authorize] and returns whether it got authorized. Waits for an
+## authorization that is already running.
 static func manual_authorize(
 		setting: OAuthSetting,
 		token_to_authorize: OAuthToken,
 		force: bool = false,
 		oauth_scopes: OAuthScopes = null,
 		cancellation_token: TwitchAuthCancellationToken = null,
-) -> void:
+) -> bool:
 	# Default Editor Scopes
 	if not oauth_scopes: oauth_scopes = preload("uid://cgqldyna2cv5h") # res://addons/twitcher/assets/twitcher_editor_scopes.tres
 
 	if not setting.is_valid():
 		_log.d("Can't validate token cause OAuthSettings are invalid.")
-		return
+		return false
 
 	var root_node: Node
 	if Engine.is_editor_hint():
@@ -162,11 +167,10 @@ static func manual_authorize(
 		var twitch_auth: TwitchAuth = root_node.get_meta(META_ONGOING_AUTHORIZATION)
 		if twitch_auth.token == token_to_authorize:
 			_log.i("An authorization for the same token %s is ongoing. Waiting..." % token_to_authorize)
-			await twitch_auth.token.authorized
-			return
+			return await twitch_auth._manual_authorization_finished
 		else:
 			_log.i("An authorization for a different token %s is ongoing. Waiting..." % twitch_auth.token)
-			await twitch_auth.token.authorized
+			await twitch_auth._manual_authorization_finished
 
 	var auth: TwitchAuth = TwitchAuth.new()
 	auth.oauth_setting = setting
@@ -178,12 +182,14 @@ static func manual_authorize(
 	_log.d("Do manual authorization %s" % token_to_authorize)
 	if not auth.is_node_ready(): await auth.ready
 	var success: bool = await auth.authorize(force, cancellation_token)
-	auth.queue_free()
 	root_node.remove_meta(META_ONGOING_AUTHORIZATION)
+	auth._manual_authorization_finished.emit(success)
+	auth.queue_free()
 	if not success:
 		_log.e("Token authorization failed.")
-		return
+		return false
 	_log.i("Token got authorized")
+	return true
 
 
 ## Checks if the correctly setup
