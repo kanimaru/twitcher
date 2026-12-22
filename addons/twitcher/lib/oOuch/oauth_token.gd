@@ -47,6 +47,9 @@ var _refresh_token: String = ""
 ## don't inline await for it)
 signal authorized
 
+## Called when a login ended without a valid token, so waiting for [signal authorized] stops
+signal authorization_failed
+
 ## Called when a token request finishes (success or failure) to unblock concurrent requests
 signal request_finished
 

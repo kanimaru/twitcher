@@ -126,4 +126,18 @@ func test_a_cancelled_implicit_login_returns() -> void:
 	assert_eq(results, [false] as Array[bool], "the login returned without a token")
 	assert_false(oauth.login_in_process, "a later login is not blocked")
 
+
+## Whoever waits for the token to get authorized has to learn that the login failed.
+func test_a_failed_login_tells_the_token() -> void:
+	var oauth: OAuth = _make_oauth(OAuth.AuthorizationFlow.AUTHORIZATION_CODE_FLOW)
+	watch_signals(oauth.token_handler.token)
+	var cancellation: TwitchAuthCancellationToken = TwitchAuthCancellationToken.new()
+	var results: Array[bool] = []
+	_login(oauth, cancellation, results)
+
+	cancellation.cancel()
+	await wait_until(func() -> bool: return not results.is_empty(), LOGIN_TIMEOUT)
+
+	assert_signal_emitted(oauth.token_handler.token, "authorization_failed")
+
 #endregion

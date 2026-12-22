@@ -180,7 +180,10 @@ func login(
 	login_in_process = false
 	_login_timeout_timer.stop()
 	_login_finished.emit()
-	return token_handler.is_token_valid()
+	var is_logged_in: bool = token_handler.is_token_valid()
+	if not is_logged_in and token_handler.token != null:
+		token_handler.token.authorization_failed.emit()
+	return is_logged_in
 
 
 func _got_scopes_changed() -> bool:

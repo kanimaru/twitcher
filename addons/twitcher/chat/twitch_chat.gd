@@ -31,6 +31,9 @@ static var instance: TwitchChat
 ## Triggered when a chat message got received
 signal message_received(message: TwitchChatMessage)
 
+## Ends a wait for the token, true when it got authorized, false when the login failed
+signal _authorization_ended(success: bool)
+
 
 func _ready() -> void:
 	_log.d("is ready")
@@ -57,7 +60,9 @@ func _exit_tree() -> void:
 
 ## Subscribe to eventsub and preload data if not happend yet
 func subscribe() -> void:
-	if not api.token.is_token_valid(): await api.token.authorized
+	if not api.token.is_token_valid() and not await _wait_for_authorization():
+		_log.e("The login failed, can't subscribe to chat.")
+		return
 
 	if broadcaster_user == null:
 		printerr("BroadcasterUser is not set. Can't subscribe to chat.")
@@ -118,3 +123,16 @@ func _get_configuration_warnings() -> PackedStringArray:
 	if broadcaster_user == null:
 		result.append("Target broadcaster not specified")
 	return result
+
+
+## Returns true when the token got authorized, false when the login failed.
+func _wait_for_authorization() -> bool:
+	var token: OAuthToken = api.token
+	var succeed: Callable = func() -> void: _authorization_ended.emit(true)
+	var fail: Callable = func() -> void: _authorization_ended.emit(false)
+	token.authorized.connect(succeed)
+	token.authorization_failed.connect(fail)
+	var success: bool = await _authorization_ended
+	token.authorized.disconnect(succeed)
+	token.authorization_failed.disconnect(fail)
+	return success
