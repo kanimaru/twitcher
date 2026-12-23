@@ -127,6 +127,28 @@ func test_a_cancelled_implicit_login_returns() -> void:
 	assert_false(oauth.login_in_process, "a later login is not blocked")
 
 
+
+func _force_login(oauth: OAuth, results: Array[bool]) -> void:
+	results.append(await oauth.login(true))
+
+
+## Regression test: the timeout skipped a login whenever the token was valid, so a forced login
+## (new scopes) waited for the browser forever and blocked every later login.
+func test_a_forced_login_times_out_and_keeps_the_valid_token() -> void:
+	var oauth: OAuth = _make_oauth(OAuth.AuthorizationFlow.AUTHORIZATION_CODE_FLOW)
+	oauth._setup_nodes()
+	oauth._login_timeout_timer.wait_time = 0.2
+	var token: OAuthToken = oauth.token_handler.token
+	token._expire_date = roundi(Time.get_unix_time_from_system()) + 3600
+	var results: Array[bool] = []
+
+	_force_login(oauth, results)
+	await wait_until(func() -> bool: return not results.is_empty(), LOGIN_TIMEOUT)
+
+	assert_eq(results, [true] as Array[bool], "the login returned with the old token")
+	assert_false(oauth.login_in_process, "a later login is not blocked")
+	assert_push_error_count(0)
+
 ## Whoever waits for the token to get authorized has to learn that the login failed.
 func test_a_failed_login_tells_the_token() -> void:
 	var oauth: OAuth = _make_oauth(OAuth.AuthorizationFlow.AUTHORIZATION_CODE_FLOW)

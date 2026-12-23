@@ -203,8 +203,12 @@ func _got_scopes_changed() -> bool:
 
 ## Called when the login process is timing out cause of misconfiguration or other natural catastrophes.
 func _on_login_timeout() -> void:
-	if token_handler.is_token_valid(): return
-	logError("Login run into a timeout. Stop all login processes.")
+	if not login_in_process: return
+	# A forced login (new scopes) keeps the still valid token, that is no error.
+	if token_handler.is_token_valid():
+		logInfo("Login run into a timeout, keeping the current token.")
+	else:
+		logError("Login run into a timeout. Stop all login processes.")
 	_auth_succeed.emit("")
 	_implicit_succeed.emit()
 	token_handler.token_resolved.emit(null)
