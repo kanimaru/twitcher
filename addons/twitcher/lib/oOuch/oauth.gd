@@ -252,20 +252,28 @@ func _start_login_process(
 	else:
 		OS.shell_open(url)
 
+	var cancel: Callable = func() -> void:
+		_stop_server(response_type)
+		_auth_succeed.emit("")
+		_implicit_succeed.emit()
 	if cancellation_token != null:
-		cancellation_token.cancelled.connect(_stop_server.bind(response_type))
-		cancellation_token.cancelled.connect(_auth_succeed.emit.bind(""))
-		cancellation_token.cancelled.connect(_implicit_succeed.emit)
+		cancellation_token.cancelled.connect(cancel)
 
 	logDebug("waiting for user to login.")
+	var auth_code: String = ""
 	if response_type == _AUTHTYPE_CODE:
-		var auth_code = await _auth_succeed
+		auth_code = await _auth_succeed
+	elif response_type == _AUTHTYPE_TOKEN:
+		await _implicit_succeed
+	# Cancelling the token later must not reach into another login.
+	if cancellation_token != null:
+		cancellation_token.cancelled.disconnect(cancel)
+
+	if response_type == _AUTHTYPE_CODE:
 		if auth_code == "":
 			logDebug("Auth code was empty. Abort Login.")
 			return
 		await token_handler.request_token("authorization_code", auth_code)
-	elif response_type == _AUTHTYPE_TOKEN:
-		await _implicit_succeed
 
 
 func _stop_server(authtype: StringName) -> void:

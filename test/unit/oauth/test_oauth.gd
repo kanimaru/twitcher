@@ -149,6 +149,22 @@ func test_a_forced_login_times_out_and_keeps_the_valid_token() -> void:
 	assert_false(oauth.login_in_process, "a later login is not blocked")
 	assert_push_error_count(0)
 
+
+## Regression test: a login left its handlers on the cancellation token, so cancelling it
+## later stopped the redirect server and aborted whatever login ran then.
+func test_a_finished_login_lets_go_of_its_cancellation_token() -> void:
+	var oauth: OAuth = _make_oauth(OAuth.AuthorizationFlow.AUTHORIZATION_CODE_FLOW)
+	oauth._setup_nodes()
+	oauth._login_timeout_timer.wait_time = 0.2
+	var cancellation: TwitchAuthCancellationToken = TwitchAuthCancellationToken.new()
+	var results: Array[bool] = []
+
+	_login(oauth, cancellation, results)
+	await wait_until(func() -> bool: return not results.is_empty(), LOGIN_TIMEOUT)
+
+	assert_eq(results, [false] as Array[bool], "test setup: the login timed out")
+	assert_eq(cancellation.cancelled.get_connections().size(), 0, "nothing left connected")
+
 ## Whoever waits for the token to get authorized has to learn that the login failed.
 func test_a_failed_login_tells_the_token() -> void:
 	var oauth: OAuth = _make_oauth(OAuth.AuthorizationFlow.AUTHORIZATION_CODE_FLOW)
