@@ -145,3 +145,18 @@ func test_a_call_refused_again_after_the_refresh_is_not_retried_twice() -> void:
 
 	assert_eq(_requests, 2, "retried once")
 	assert_signal_emit_count(_api, "unauthorized", 1)
+
+
+## Regression test: retry counted every failure twice, so MAX_AUTH_ERRORS of 3 made 2 tries.
+## TLS against the plain loopback server fails the handshake, the error the retry is for.
+func test_a_failed_handshake_is_tried_max_auth_errors_times() -> void:
+	_api.api_host = _api.api_host.replace("http://", "https://")
+	_api.client.max_error_count = 0
+	var result: Array[BufferedHTTPClient.ResponseData] = []
+
+	_request(result)
+	await wait_until(func() -> bool: return not result.is_empty(), 10.0)
+
+	assert_eq(result.size(), 1, "request returned")
+	assert_eq(_requests, TwitchAPI.MAX_AUTH_ERRORS)
+	assert_engine_error_count(TwitchAPI.MAX_AUTH_ERRORS)

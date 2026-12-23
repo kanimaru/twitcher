@@ -118,8 +118,9 @@ func retry(request: BufferedHTTPClient.RequestData,
 		body: Variant = "",
 		content_type: String = "",
 		error_count: int = 0) -> BufferedHTTPClient.ResponseData:
-	if error_count + 1 < MAX_AUTH_ERRORS:
-		return await request(path, method, body, content_type, error_count + 1)
+	# error_count is the number of failed tries so far.
+	if error_count < MAX_AUTH_ERRORS:
+		return await request(path, method, body, content_type, error_count)
 	else:
 		# Give up the request after trying multiple times and
 		# return an empty response with correct error code
