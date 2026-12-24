@@ -23,3 +23,22 @@ func test_ready_without_eventsub_logs_an_error_instead_of_crashing() -> void:
 
 	assert_null(chat.eventsub)
 	assert_has(_capture.bodies(), "Eventsub missing can't connect TwitchChat!")
+
+
+func _subscribe(chat: TwitchChat, done: Array[bool]) -> void:
+	await chat.subscribe()
+	done.append(true)
+
+
+## Regression test: the chat waited for a login that had already failed, forever and silently.
+func test_a_failed_login_ends_the_subscribe_with_an_error() -> void:
+	var chat: TwitchChat = autofree(TwitchChat.new())
+	chat.api = autofree(TwitchAPI.new())
+	chat.api.token = OAuthToken.new()
+	var done: Array[bool] = []
+	_subscribe(chat, done)
+
+	chat.api.token.authorization_failed.emit()
+
+	assert_eq(done, [true] as Array[bool], "subscribe returned")
+	assert_has(_capture.bodies(), "The login failed, can't subscribe to chat.")

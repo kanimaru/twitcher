@@ -51,20 +51,24 @@ func _ready() -> void:
 func _enter_tree() -> void:
 	if token and not token.changed.is_connected(update_expiration_check):
 		token.changed.connect(update_expiration_check)
+		token.refresh_requested.connect(refresh_tokens)
 
 
 func _exit_tree() -> void:
 	if token and token.changed.is_connected(update_expiration_check):
 		token.changed.disconnect(update_expiration_check)
+		token.refresh_requested.disconnect(refresh_tokens)
 
 
 func _update_token(val: OAuthToken) -> void:
 	if token and is_inside_tree() and token.changed.is_connected(update_expiration_check):
 		token.changed.disconnect(update_expiration_check)
+		token.refresh_requested.disconnect(refresh_tokens)
 	token = val
 	update_configuration_warnings()
 	if token and is_inside_tree():
 		token.changed.connect(update_expiration_check)
+		token.refresh_requested.connect(refresh_tokens)
 
 
 func update_expiration_check() -> void:

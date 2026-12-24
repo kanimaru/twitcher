@@ -432,3 +432,64 @@ func test_a_paused_game_keeps_the_session_and_its_events() -> void:
 	assert_eq(eventsub.session.id, "first")
 
 #endregion
+
+
+#region Refused subscriptions
+
+static var _next_api_port: int = 48491
+
+
+## A [TwitchAPI] against a loopback server that answers every request with [param status].
+func _make_refusing_api(status: String) -> TwitchAPI:
+	var port: int = _next_api_port
+	_next_api_port += 1
+	var server: HTTPServer = add_child_autofree(HTTPServer.create(port, "127.0.0.1"))
+	server.request_received.connect(func(client: HTTPServer.Client) -> void:
+		if client.peer.get_available_bytes() == 0:
+			return
+		client.peer.get_data(client.peer.get_available_bytes())
+		server.send_response(client, status, "{\"message\":\"refused\"}".to_utf8_buffer()))
+	server.start_listening()
+
+	var api: TwitchAPI = TwitchAPI.new()
+	api.token = OAuthToken.new()
+	api.oauth_setting = OAuthSetting.new()
+	api.api_host = "http://127.0.0.1:%d" % port
+	add_child_autofree(api)
+	return api
+
+
+## Regression test: a forbidden subscription closed the whole connection, and with it every
+## other subscription. Before the API returned on a 403 that code was never reached.
+func test_a_forbidden_subscription_keeps_the_connection() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_connected_eventsub(server)
+	eventsub.api = _make_refusing_api("403 Forbidden")
+	watch_signals(eventsub)
+
+	_subscribe_follows(eventsub, 1)
+	await wait_for_signal(eventsub.subscription_failed, TIMEOUT)
+
+	assert_signal_emitted(eventsub, "subscription_failed")
+	assert_push_error_count(2)
+	var is_closed: Callable = func() -> bool: return server.open_peers().is_empty()
+	assert_false(await wait_until(is_closed, 1.0), "the connection stays open")
+
+
+## An unauthorized subscription closed the whole connection with auto-reconnect off. The API
+## refreshes the token and retries on its own, the other subscriptions keep running.
+func test_an_unauthorized_subscription_keeps_the_connection() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_connected_eventsub(server)
+	eventsub.api = _make_refusing_api("401 Unauthorized")
+	watch_signals(eventsub)
+
+	_subscribe_follows(eventsub, 1)
+	await wait_for_signal(eventsub.subscription_failed, TIMEOUT)
+
+	assert_signal_emitted(eventsub, "subscription_failed")
+	assert_push_error("refused")
+	var is_closed: Callable = func() -> bool: return server.open_peers().is_empty()
+	assert_false(await wait_until(is_closed, 1.0), "the connection stays open")
+
+#endregion

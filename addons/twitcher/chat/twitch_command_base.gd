@@ -207,9 +207,10 @@ func _get_perm_flag_from_tags(data : Variant) -> int:
 		var message: TwitchChatMessage = data as TwitchChatMessage
 		for badge in message.badges:
 			match badge.set_id:
-				"broadcaster": flag += PermissionFlag.STREAMER
-				"vip": flag += PermissionFlag.VIP
-				"moderator": flag += PermissionFlag.MOD
-				"subscriber": flag += PermissionFlag.SUB
-				"lead_moderator": flag += PermissionFlag.LEAD_MOD
+				"broadcaster": flag |= PermissionFlag.STREAMER
+				"vip": flag |= PermissionFlag.VIP
+				"moderator": flag |= PermissionFlag.MOD
+				"subscriber": flag |= PermissionFlag.SUB
+				# Lead moderators are moderators too, so MOD-gated commands admit them.
+				"lead_moderator": flag |= PermissionFlag.LEAD_MOD | PermissionFlag.MOD
 	return flag

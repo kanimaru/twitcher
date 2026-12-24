@@ -21,11 +21,15 @@ static var instance: TwitchAPI
 
 ## Maximal tries to reauthrorize before giving up the request.
 const MAX_AUTH_ERRORS: int = 3
+## Least time between two token refreshes this API asks for, so calls refused one after
+## another don't hammer the token endpoint.
+const REFRESH_COOLDOWN_MSEC: int = 60 * 1000
 
-## Called when the API returns unauthenticated mostly cause the accesstoken is expired
+## Not emitted any more: a refused token gets refreshed through [method OAuthToken.request_refresh].
+## @deprecated: Kept so existing connections still load, goes in the next major version.
 signal unauthenticated
 
-## Called when the API returns 403 means there are permissions / scopes missing
+## Called when the API answers 401 (token invalid or scopes missing) or 403 (not allowed)
 signal unauthorized
 
 ## To authorize against the Twitch API
@@ -43,6 +47,8 @@ signal unauthorized
 
 ## Client to make HTTP requests
 var client: BufferedHTTPClient
+
+var _last_refresh_request_msec: int = -REFRESH_COOLDOWN_MSEC
 
 
 func _ready() -> void:
@@ -68,9 +74,12 @@ func _get_configuration_warnings() -> PackedStringArray:
 	return result
 
 
-func request(path: String, method: int, body: Variant = "", content_type: String = "", error_count: int = 0) -> BufferedHTTPClient.ResponseData:
+## [param retried_after_refresh] is set on the one retry after a refused token got refreshed.
+func request(path: String, method: int, body: Variant = "", content_type: String = "", error_count: int = 0,
+		retried_after_refresh: bool = false) -> BufferedHTTPClient.ResponseData:
+	var access_token: String = await token.get_access_token()
 	var header : Dictionary = {
-		"Authorization": "Bearer %s" % [await token.get_access_token()],
+		"Authorization": "Bearer %s" % [access_token],
 		"Client-ID": oauth_setting.client_id
 	}
 	if content_type != "":
@@ -92,15 +101,22 @@ func request(path: String, method: int, body: Variant = "", content_type: String
 		return await retry(req, res, path, method, body, content_type, error_count + 1)
 
 	match res.response_code:
-		401: # Token expired / or missing permissions
-			_log.e("'%s' is unauthorized. It is probably your scopes." % path)
+		401: # Token invalid or expired, or a scope is missing
+			var message: String = res.response_data.get_string_from_utf8()
+			# A new token has the same scopes, a refresh only helps an invalid token.
+			if message.contains("Missing scope"):
+				_log.e("'%s' is unauthorized: %s" % [path, message])
+			elif not retried_after_refresh:
+				_log.e("'%s' is unauthorized, the token is refused. Refreshing it." % path)
+				if await _refresh_access_token(access_token):
+					return await request(path, method, body, content_type, error_count, true)
+			else:
+				_log.e("'%s' is still unauthorized after the token got refreshed." % path)
 			unauthorized.emit()
-		403:
-			_log.i("'%s' is forbidden. Refresh token." % path)
+		403: # Not allowed, a new token of the same scopes would not change that
+			_log.e("'%s' is forbidden." % path)
 			push_error(res.response_data.get_string_from_utf8())
-			unauthenticated.emit()
-			await token.authorized
-			return await retry(req, res, path, method, body, content_type, error_count + 1)
+			unauthorized.emit()
 	return res
 
 
@@ -111,14 +127,33 @@ func retry(request: BufferedHTTPClient.RequestData,
 		body: Variant = "",
 		content_type: String = "",
 		error_count: int = 0) -> BufferedHTTPClient.ResponseData:
-	if error_count + 1 < MAX_AUTH_ERRORS:
-		return await request(path, method, body, content_type, error_count + 1)
+	# error_count is the number of failed tries so far.
+	if error_count < MAX_AUTH_ERRORS:
+		return await request(path, method, body, content_type, error_count)
 	else:
 		# Give up the request after trying multiple times and
 		# return an empty response with correct error code
 		var empty_response: BufferedHTTPClient.ResponseData = client.empty_response(request)
 		empty_response.response_code = response.response_code
 		return empty_response
+
+
+## Returns true when the token holds another access token than [param refused_token] afterwards.
+## Waits for a refresh that is running, also one another call started.
+func _refresh_access_token(refused_token: String) -> bool:
+	if token.get_access_token() == refused_token:
+		_request_refresh()
+	if token.is_requesting:
+		await token.request_finished
+	return token.get_access_token() != refused_token
+
+
+func _request_refresh() -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _last_refresh_request_msec < REFRESH_COOLDOWN_MSEC:
+		return
+	_last_refresh_request_msec = now
+	token.request_refresh()
 
 
 func _handle_error(method_name: String, response: BufferedHTTPClient.ResponseData) -> void:

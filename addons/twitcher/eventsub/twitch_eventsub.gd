@@ -357,17 +357,15 @@ func _subscribe(subscription: TwitchEventsubConfig) -> String:
 	var eventsub_response = await api.create_eventsub_subscription(data)
 
 	if eventsub_response.response.response_code == 401:
-		var reason: String = "Missing authentication for eventsub. The token got not authenticated yet. Please login!"
+		var reason: String = "The token is refused or misses a scope, even after a refresh."
 		_log.e("Subscription failed for '%s': %s" % [data.type, reason])
 		subscription_failed.emit(subscription, reason)
-		_client.close(3000, "Missing Authentication")
 		return ""
 	elif eventsub_response.response.response_code == 403:
 		var reason: String = "The token is missing proper scopes. [url='%s']Please check documentation[/url]!" % subscription.definition.documentation_link
 		_log.e("Subscription failed for '%s': %s" % [data.type, reason])
 		_log.d(eventsub_response.response.response_data.get_string_from_utf8())
 		subscription_failed.emit(subscription, reason)
-		_client.close(3003, "Missing Authorization")
 		return ""
 	if eventsub_response.response.response_code < 200 || eventsub_response.response.response_code >= 300:
 		var reason: String = "Unknown error %s: %s" % [eventsub_response.response.response_code, eventsub_response.response.response_data.get_string_from_utf8()]
