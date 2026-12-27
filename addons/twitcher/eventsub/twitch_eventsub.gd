@@ -509,8 +509,7 @@ func _get_failure_reason(subscription: TwitchEventsubConfig,
 		response: BufferedHTTPClient.ResponseData) -> String:
 	match response.response_code:
 		401:
-			return "Missing authentication for eventsub. The token got not authenticated yet. " \
-					+ "Please login!"
+			return "The token is refused or misses a scope, even after a refresh."
 		403:
 			return ("The token is missing proper scopes. "
 					+ "[url='%s']Please check documentation[/url]!") \

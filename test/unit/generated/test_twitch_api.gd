@@ -12,6 +12,8 @@ class FakeHttpClient extends BufferedHTTPClient:
 
 	var response_codes: Array[int] = []
 	var authorizations: PackedStringArray = []
+	var body: String = ""
+	var result: int = 0
 
 
 	func request(path: String, method: int, headers: Dictionary, body_text: String) -> RequestData:
@@ -31,6 +33,8 @@ class FakeHttpClient extends BufferedHTTPClient:
 		response.request_data = request_data
 		var index: int = mini(authorizations.size(), response_codes.size()) - 1
 		response.response_code = response_codes[index]
+		response.response_data = body.to_utf8_buffer()
+		response.result = result
 		response.error = response.response_code >= 400
 		return response
 
@@ -89,7 +93,9 @@ func test_a_rejected_token_gets_refreshed_and_the_request_retried() -> void:
 	assert_eq(_http.authorizations, PackedStringArray(["Bearer rejected", "Bearer fresh"]))
 
 
-func test_a_token_that_could_not_be_refreshed_asks_for_a_login() -> void:
+## Regression test: this emitted unauthenticated, so [TwitchService] opened a login page after a
+## refresh that failed for now. The token handler asks for a login when it's really needed.
+func test_a_token_that_could_not_be_refreshed_returns_the_refusal() -> void:
 	_http.response_codes = [401]
 	watch_signals(_api)
 
@@ -97,23 +103,44 @@ func test_a_token_that_could_not_be_refreshed_asks_for_a_login() -> void:
 
 	assert_eq(response.response_code, 401)
 	assert_eq(_http.authorizations.size(), 1, "the same token would be rejected again")
-	assert_signal_emitted(_api, "unauthenticated")
+	assert_signal_emit_count(_api, "unauthorized", 1)
+	assert_signal_not_emitted(_api, "unauthenticated")
 
 
-func test_a_token_that_keeps_getting_rejected_gives_up() -> void:
+func test_a_token_rejected_again_after_the_refresh_is_not_retried_twice() -> void:
 	_http.response_codes = [401]
+	_http.body = "{\"message\":\"Invalid OAuth token\"}"
 	_token.refreshed_access_token = "fresh"
+	watch_signals(_api)
 
 	var response: BufferedHTTPClient.ResponseData = await _request()
 
 	assert_eq(response.response_code, 401)
-	assert_between(_http.authorizations.size(), 2, TwitchAPI.MAX_AUTH_ERRORS)
+	assert_eq(_http.authorizations, PackedStringArray(["Bearer rejected", "Bearer fresh"]))
+	assert_eq(response.response_data.get_string_from_utf8(), _http.body, "Twitch's answer stays")
+	assert_signal_emit_count(_api, "unauthorized", 1)
+
+
+## A new token has the same scopes, so a refresh would not help.
+func test_a_missing_scope_does_not_refresh_the_token() -> void:
+	_http.response_codes = [401]
+	_http.body = "{\"status\":401,\"message\":\"Missing scope: channel:read:redemptions\"}"
+	_token.refreshed_access_token = "fresh"
+	watch_signals(_api)
+
+	var response: BufferedHTTPClient.ResponseData = await _request()
+
+	assert_eq(response.response_data.get_string_from_utf8(), _http.body, "Twitch's answer stays")
+	assert_eq(_http.authorizations.size(), 1)
+	assert_eq(_token.get_access_token(), "rejected", "not refreshed")
+	assert_signal_emit_count(_api, "unauthorized", 1)
 
 
 ## Regression test: a 403 waited for a new token that a login never brings, missing scopes
 ## need the user, so the request hung forever.
 func test_a_forbidden_request_returns_right_away() -> void:
 	_http.response_codes = [403]
+	_http.body = "refused"
 	watch_signals(_api)
 
 	var response: BufferedHTTPClient.ResponseData = await _request()
@@ -122,6 +149,7 @@ func test_a_forbidden_request_returns_right_away() -> void:
 	assert_eq(_http.authorizations.size(), 1)
 	assert_signal_emitted(_api, "unauthorized")
 	assert_signal_not_emitted(_api, "unauthenticated")
+	assert_push_error("refused")
 
 
 func test_a_request_rejected_after_another_refresh_retries_with_the_new_token() -> void:
@@ -134,3 +162,13 @@ func test_a_request_rejected_after_another_refresh_retries_with_the_new_token() 
 	assert_eq(response.response_code, 200)
 	assert_eq(_http.authorizations, PackedStringArray(["Bearer rejected", "Bearer fresh"]))
 	assert_signal_not_emitted(_token, "changed", "the new token must not be refreshed again")
+
+
+## Regression test: retry counted every failure twice, so MAX_AUTH_ERRORS of 3 made 2 tries.
+func test_a_failed_handshake_is_tried_max_auth_errors_times() -> void:
+	_http.response_codes = [0]
+	_http.result = HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR
+
+	await _request()
+
+	assert_eq(_http.authorizations.size(), TwitchAPI.MAX_AUTH_ERRORS)

@@ -1,7 +1,7 @@
 ## Tests for [OAuthTokenHandler].
 ##
-## The handler is never added to the tree, so [method Node._ready] doesn't load tokens from disk.
-## The HTTP client and the token are replaced by fakes, so no request leaves the process.
+## The HTTP client and the token are replaced by fakes, so no request leaves the process and
+## no tokens are read from disk.
 extends TwitcherTest
 
 
@@ -34,11 +34,17 @@ class FakeHttpClient extends BufferedHTTPClient:
 
 ## Keeps the tokens in memory instead of the encrypted token file.
 class FakeToken extends OAuthToken:
+	func load_tokens() -> bool:
+		return false
+
+
 	func _persist_tokens() -> void:
 		pass
 
 
 const TOKEN_URL: String = "https://id.twitch.tv/oauth2/token"
+const REFRESHED: String = "{\"access_token\": \"fresh\", \"refresh_token\": \"next\", " \
+		+ "\"expires_in\": 3600}"
 
 var _http: FakeHttpClient
 var _token: FakeToken
@@ -154,3 +160,71 @@ func test_a_permanently_invalid_token_is_not_retried() -> void:
 
 	assert_true(_handler._expiration_check_timer.is_stopped())
 	assert_signal_emitted(_handler, "unauthenticated")
+
+
+func test_a_handler_in_the_tree_refreshes_a_rejected_token() -> void:
+	_answer(200, REFRESHED)
+	add_child(_handler)
+
+	var retry: bool = await _token.reject("access")
+
+	assert_true(retry)
+	assert_eq(_http.requested_paths, PackedStringArray([TOKEN_URL]))
+
+
+func test_a_handler_out_of_the_tree_ignores_rejected_tokens() -> void:
+	_answer(200, REFRESHED)
+	add_child(_handler)
+	remove_child(_handler)
+
+	var retry: bool = await _token.reject("access")
+
+	assert_false(retry)
+	assert_eq(_http.requested_paths.size(), 0)
+
+
+## A server that rejects every fresh token must not make the handler hammer the token endpoint.
+func test_a_fresh_token_that_gets_rejected_is_refreshed_after_the_cooldown() -> void:
+	_answer(200, REFRESHED)
+	add_child(_handler)
+	await _token.reject("access")
+
+	var retry: bool = await _token.reject("fresh")
+
+	assert_false(retry)
+	assert_eq(_http.requested_paths.size(), 1, "no second refresh yet")
+	assert_almost_eq(_handler._expiration_check_timer.time_left,
+			OAuthTokenHandler.REFRESH_COOLDOWN_SECONDS, 1.0)
+
+
+## Every refused call reports the token, that must not skip the wait after a failed refresh.
+func test_a_rejected_token_waits_for_the_retry_of_a_failed_refresh() -> void:
+	_answer(503)
+	add_child(_handler)
+
+	await _token.reject("access")
+	await _token.reject("access")
+
+	assert_eq(_http.requested_paths.size(), 1)
+	assert_almost_eq(_handler._expiration_check_timer.time_left,
+			OAuthTokenHandler.REFRESH_RETRY_BASE_SECONDS, 1.0)
+
+
+func test_rejections_without_a_refresh_token_ask_for_one_login() -> void:
+	_token._refresh_token = ""
+	add_child(_handler)
+	watch_signals(_handler)
+
+	await _token.reject("access")
+	await _token.reject("access")
+
+	assert_signal_emit_count(_handler, "unauthenticated", 1)
+
+
+func test_refreshing_directly_ignores_the_cooldown() -> void:
+	_answer(200, REFRESHED)
+	await _handler.refresh_tokens()
+
+	await _handler.refresh_tokens()
+
+	assert_eq(_http.requested_paths.size(), 2)
