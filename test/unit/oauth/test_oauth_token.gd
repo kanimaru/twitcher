@@ -136,3 +136,70 @@ func _finish_soon(handler: FakeHandler, access_token: String) -> void:
 	get_tree().process_frame.connect(handler.finish.bind(access_token), CONNECT_ONE_SHOT)
 
 #endregion
+
+
+#region Wait for authorization
+
+func _expired_token() -> OAuthToken:
+	var token: OAuthToken = _valid_token()
+	token._expire_date = 1
+	return token
+
+
+func _collect_authorization(token: OAuthToken, results: Array[bool]) -> void:
+	results.append(await token.wait_for_authorization())
+
+
+func test_a_valid_token_does_not_wait_for_an_authorization() -> void:
+	var results: Array[bool] = []
+
+	_collect_authorization(_valid_token(), results)
+
+	assert_eq(results, [true] as Array[bool])
+
+
+func test_every_waiter_continues_once_the_token_got_authorized() -> void:
+	var token: OAuthToken = _expired_token()
+	var results: Array[bool] = []
+	_collect_authorization(token, results)
+	_collect_authorization(token, results)
+	assert_eq(results.size(), 0, "still waiting")
+
+	token._expire_date = roundi(Time.get_unix_time_from_system()) + 3600
+	token._access_token = "fresh"
+
+	assert_eq(results, [true, true] as Array[bool])
+
+
+func test_a_failed_login_ends_the_wait() -> void:
+	var token: OAuthToken = _expired_token()
+	var results: Array[bool] = []
+	_collect_authorization(token, results)
+
+	token.authorization_failed.emit()
+
+	assert_eq(results, [false] as Array[bool])
+
+
+func test_a_token_can_be_waited_for_again_after_a_failed_login() -> void:
+	var token: OAuthToken = _expired_token()
+	var results: Array[bool] = []
+	_collect_authorization(token, results)
+	token.authorization_failed.emit()
+	_collect_authorization(token, results)
+
+	token._access_token = "fresh"
+
+	assert_eq(results, [false, true] as Array[bool])
+
+
+## The token listens to its own signals, that must not keep it alive.
+func test_a_token_nobody_uses_is_freed() -> void:
+	var token: OAuthToken = _expired_token()
+	var reference: WeakRef = weakref(token)
+
+	token = null
+
+	assert_null(reference.get_ref())
+
+#endregion
