@@ -82,7 +82,7 @@ func wait_connection_established() -> void:
 
 ## Seconds to wait before the connection attempt after [param tries] failed ones.
 func get_reconnect_delay(tries: int) -> float:
-	return minf(reconnect_base_delay * pow(2.0, tries), max_reconnect_delay)
+	return ExponentialBackoff.get_delay(reconnect_base_delay, max_reconnect_delay, tries)
 
 
 func _establish_connection() -> void:

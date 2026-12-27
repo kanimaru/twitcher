@@ -60,6 +60,11 @@ class ResponseData extends RefCounted:
 	func queue_free() -> void:
 		request_data.queue_free()
 
+## Seconds until a request that couldn't connect is sent again. Doubles with every retry.
+const RETRY_BASE_SECONDS: float = 1.0
+## Upper bound of the wait between two attempts to send a request.
+const MAX_RETRY_SECONDS: float = 30.0
+
 ## When a request fails max_error_count then cancel that request -1 for endless amount of tries.
 @export var max_error_count : int = -1
 ## How many requests may be on the wire at the same time. [code]1[/code] sends them strictly
@@ -168,8 +173,8 @@ func _on_request_completed(result: int, response_code: int, headers: PackedStrin
 			# Fall through and deliver the failed response, so that waiters get an
 			# answer and the slot is released for the next queued request.
 		else:
-			var wait_time = pow(2, request_data.retry)
-			wait_time = min(wait_time, 30)
+			var wait_time: float = ExponentialBackoff.get_delay(
+					RETRY_BASE_SECONDS, MAX_RETRY_SECONDS, request_data.retry)
 			logDebug("Error happend during connection. Wait for %s" % wait_time)
 			await get_tree().create_timer(wait_time, true, false, true).timeout
 			request_data.retry += 1

@@ -353,7 +353,8 @@ func is_listening(eventsub_config: TwitchEventsubConfig) -> bool:
 
 ## Seconds to wait before subscribing again after [param failures] earlier failed attempts.
 func get_subscribe_retry_delay(failures: int) -> float:
-	return minf(subscribe_retry_base_delay * pow(2.0, failures), max_subscribe_retry_delay)
+	return ExponentialBackoff.get_delay(
+			subscribe_retry_base_delay, max_subscribe_retry_delay, failures)
 
 
 ## The test server got its own session. It must not replace the live one or subscribe at the

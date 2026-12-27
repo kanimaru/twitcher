@@ -60,8 +60,8 @@ static func create_expiration_check_timer() -> Timer:
 
 ## Seconds until a refresh is tried again after [param failures] refreshes failed in a row.
 static func get_refresh_retry_delay(failures: int) -> float:
-	return minf(REFRESH_RETRY_BASE_SECONDS * pow(2.0, maxi(failures - 1, 0)),
-			MAX_REFRESH_RETRY_SECONDS)
+	return ExponentialBackoff.get_delay(
+			REFRESH_RETRY_BASE_SECONDS, MAX_REFRESH_RETRY_SECONDS, failures - 1)
 
 
 func _ready() -> void:
