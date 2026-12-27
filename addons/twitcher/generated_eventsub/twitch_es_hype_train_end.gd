@@ -69,7 +69,7 @@ class Event extends TwitchData:
 			track_data(&"total", val)
 	
 	## The contributors with the most points contributed.
-	@export var top_contributions: Array[TopContributions]:
+	@export var top_contributions: Array[TwitchESTopContributions]:
 		set(val):
 			top_contributions = val
 			track_data(&"top_contributions", val)
@@ -80,8 +80,8 @@ class Event extends TwitchData:
 			level = val
 			track_data(&"level", val)
 	
-	## Optional. Non-null for a shared Hype Train. Contains the list of broadcasters in the shared Hype Train.
-	@export var shared_train_participants: Array[SharedTrainParticipants]:
+	## Non-null for a shared Hype Train. Contains the list of broadcasters in the shared Hype Train.
+	@export var shared_train_participants: Array[TwitchESSharedTrainParticipants]:
 		set(val):
 			shared_train_participants = val
 			track_data(&"shared_train_participants", val)
@@ -104,7 +104,7 @@ class Event extends TwitchData:
 			ended_at = val
 			track_data(&"ended_at", val)
 	
-	## The type of the Hype Train. Possible values are: treasure golden_kappa regular
+	## The type of the Hype Train. Possible values: treasure, golden_kappa, regular
 	@export var type: String:
 		set(val):
 			type = val
@@ -138,12 +138,12 @@ class Event extends TwitchData:
 			result.total = d["total"]
 		if d.get("top_contributions", null) != null:
 			for value in d["top_contributions"]:
-				result.top_contributions.append(TopContributions.from_json(value))
+				result.top_contributions.append(TwitchESTopContributions.from_json(value))
 		if d.get("level", null) != null:
 			result.level = d["level"]
 		if d.get("shared_train_participants", null) != null:
 			for value in d["shared_train_participants"]:
-				result.shared_train_participants.append(SharedTrainParticipants.from_json(value))
+				result.shared_train_participants.append(TwitchESSharedTrainParticipants.from_json(value))
 		if d.get("started_at", null) != null:
 			result.started_at = d["started_at"]
 		if d.get("cooldown_ends_at", null) != null:
@@ -154,105 +154,5 @@ class Event extends TwitchData:
 			result.type = d["type"]
 		if d.get("is_shared_train", null) != null:
 			result.is_shared_train = d["is_shared_train"]
-		return result
-	
-
-
-## The contributors with the most points contributed.
-## #/components/schemas/HypeTrainEndEvent/TopContributions
-class TopContributions extends TwitchData:
-
-	## The ID of the user that made the contribution.
-	@export var user_id: String:
-		set(val):
-			user_id = val
-			track_data(&"user_id", val)
-	
-	## The user's login name.
-	@export var user_login: String:
-		set(val):
-			user_login = val
-			track_data(&"user_login", val)
-	
-	## The user's display name.
-	@export var user_name: String:
-		set(val):
-			user_name = val
-			track_data(&"user_name", val)
-	
-	## The contribution method used. Possible values are: bits - Bits contributions with Cheering, Power-ups, and Extensions. subscription - Subscription activity like subscribing or gifting subscriptions. other - Covers other contribution methods not listed.
-	@export var type: String:
-		set(val):
-			type = val
-			track_data(&"type", val)
-	
-	## The total amount contributed. If type is bits, total represents the amount of Bits used. If type is subscription, total is 500, 1000, or 2500 to represent tier 1, 2, or 3 subscriptions, respectively.
-	@export var total: int:
-		set(val):
-			total = val
-			track_data(&"total", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> TopContributions:
-		var top_contributions: TopContributions = TopContributions.new()
-		return top_contributions
-	
-	
-	static func from_json(d: Dictionary) -> TopContributions:
-		var result: TopContributions = TopContributions.new()
-		if d.get("user_id", null) != null:
-			result.user_id = d["user_id"]
-		if d.get("user_login", null) != null:
-			result.user_login = d["user_login"]
-		if d.get("user_name", null) != null:
-			result.user_name = d["user_name"]
-		if d.get("type", null) != null:
-			result.type = d["type"]
-		if d.get("total", null) != null:
-			result.total = d["total"]
-		return result
-	
-
-
-## Optional. Non-null for a shared Hype Train. Contains the list of broadcasters in the shared Hype Train.
-## #/components/schemas/HypeTrainEndEvent/SharedTrainParticipants
-class SharedTrainParticipants extends TwitchData:
-
-	## The ID of the broadcaster participating in the shared Hype Train.
-	@export var broadcaster_user_id: String:
-		set(val):
-			broadcaster_user_id = val
-			track_data(&"broadcaster_user_id", val)
-	
-	## The login of the broadcaster participating in the shared Hype Train.
-	@export var broadcaster_user_login: String:
-		set(val):
-			broadcaster_user_login = val
-			track_data(&"broadcaster_user_login", val)
-	
-	## The display name of the broadcaster participating in the shared Hype Train.
-	@export var broadcaster_user_name: String:
-		set(val):
-			broadcaster_user_name = val
-			track_data(&"broadcaster_user_name", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> SharedTrainParticipants:
-		var shared_train_participants: SharedTrainParticipants = SharedTrainParticipants.new()
-		return shared_train_participants
-	
-	
-	static func from_json(d: Dictionary) -> SharedTrainParticipants:
-		var result: SharedTrainParticipants = SharedTrainParticipants.new()
-		if d.get("broadcaster_user_id", null) != null:
-			result.broadcaster_user_id = d["broadcaster_user_id"]
-		if d.get("broadcaster_user_login", null) != null:
-			result.broadcaster_user_login = d["broadcaster_user_login"]
-		if d.get("broadcaster_user_name", null) != null:
-			result.broadcaster_user_name = d["broadcaster_user_name"]
 		return result
 	

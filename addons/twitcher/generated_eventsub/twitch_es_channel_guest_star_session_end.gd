@@ -11,7 +11,7 @@ class_name TwitchESChannelGuestStarSessionEnd
 ## #/components/schemas/ChannelGuestStarSessionEndCondition
 class Condition extends TwitchData:
 
-	## The broadcaster user ID of the channel hosting the Guest Star Session
+	## The broadcaster user ID for the channel you want to receive Guest Star session end notifications for.
 	@export var broadcaster_user_id: String:
 		set(val):
 			broadcaster_user_id = val

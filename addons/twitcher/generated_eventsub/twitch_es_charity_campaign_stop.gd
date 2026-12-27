@@ -8,6 +8,33 @@ class_name TwitchESCharityCampaignStop
 
 
 ## 
+## #/components/schemas/CharityCampaignStopCondition
+class Condition extends TwitchData:
+
+	## The ID of the broadcaster that you want to receive notifications about when they stop a charity campaign.
+	@export var broadcaster_user_id: String:
+		set(val):
+			broadcaster_user_id = val
+			track_data(&"broadcaster_user_id", val)
+	
+	
+	
+	## Constructor with all required fields.
+	static func create(_broadcaster_user_id: String) -> Condition:
+		var condition: Condition = Condition.new()
+		condition.broadcaster_user_id = _broadcaster_user_id
+		return condition
+	
+	
+	static func from_json(d: Dictionary) -> Condition:
+		var result: Condition = Condition.new()
+		if d.get("broadcaster_user_id", null) != null:
+			result.broadcaster_user_id = d["broadcaster_user_id"]
+		return result
+	
+
+
+## 
 ## #/components/schemas/CharityCampaignStopEvent
 class Event extends TwitchData:
 
@@ -60,13 +87,13 @@ class Event extends TwitchData:
 			track_data(&"charity_website", val)
 	
 	## An object that contains the final amount of donations that the campaign received.
-	@export var current_amount: CurrentAmount:
+	@export var current_amount: TwitchESCurrentAmount:
 		set(val):
 			current_amount = val
 			track_data(&"current_amount", val)
 	
 	## An object that contains the campaign's target fundraising goal.
-	@export var target_amount: TargetAmount:
+	@export var target_amount: TwitchESTargetAmount:
 		set(val):
 			target_amount = val
 			track_data(&"target_amount", val)
@@ -104,94 +131,10 @@ class Event extends TwitchData:
 		if d.get("charity_website", null) != null:
 			result.charity_website = d["charity_website"]
 		if d.get("current_amount", null) != null:
-			result.current_amount = CurrentAmount.from_json(d["current_amount"])
+			result.current_amount = TwitchESCurrentAmount.from_json(d["current_amount"])
 		if d.get("target_amount", null) != null:
-			result.target_amount = TargetAmount.from_json(d["target_amount"])
+			result.target_amount = TwitchESTargetAmount.from_json(d["target_amount"])
 		if d.get("stopped_at", null) != null:
 			result.stopped_at = d["stopped_at"]
-		return result
-	
-
-
-## An object that contains the final amount of donations that the campaign received.
-## #/components/schemas/CharityCampaignStopEvent/CurrentAmount
-class CurrentAmount extends TwitchData:
-
-	## The monetary amount. The amount is specified in the currency's minor unit. For example, the minor units for USD is cents, so if the amount is $5.50 USD, value is set to 550.
-	@export var value: int:
-		set(val):
-			value = val
-			track_data(&"value", val)
-	
-	## The number of decimal places used by the currency. For example, USD uses two decimal places. Use this number to translate value from minor units to major units by using the formula: value / 10^decimal_places
-	@export var decimal_places: int:
-		set(val):
-			decimal_places = val
-			track_data(&"decimal_places", val)
-	
-	## The ISO-4217 three-letter currency code that identifies the type of currency in value .
-	@export var currency: String:
-		set(val):
-			currency = val
-			track_data(&"currency", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> CurrentAmount:
-		var current_amount: CurrentAmount = CurrentAmount.new()
-		return current_amount
-	
-	
-	static func from_json(d: Dictionary) -> CurrentAmount:
-		var result: CurrentAmount = CurrentAmount.new()
-		if d.get("value", null) != null:
-			result.value = d["value"]
-		if d.get("decimal_places", null) != null:
-			result.decimal_places = d["decimal_places"]
-		if d.get("currency", null) != null:
-			result.currency = d["currency"]
-		return result
-	
-
-
-## An object that contains the campaign's target fundraising goal.
-## #/components/schemas/CharityCampaignStopEvent/TargetAmount
-class TargetAmount extends TwitchData:
-
-	## The monetary amount. The amount is specified in the currency's minor unit. For example, the minor units for USD is cents, so if the amount is $5.50 USD, value is set to 550.
-	@export var value: int:
-		set(val):
-			value = val
-			track_data(&"value", val)
-	
-	## The number of decimal places used by the currency. For example, USD uses two decimal places. Use this number to translate value from minor units to major units by using the formula: value / 10^decimal_places
-	@export var decimal_places: int:
-		set(val):
-			decimal_places = val
-			track_data(&"decimal_places", val)
-	
-	## The ISO-4217 three-letter currency code that identifies the type of currency in value .
-	@export var currency: String:
-		set(val):
-			currency = val
-			track_data(&"currency", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> TargetAmount:
-		var target_amount: TargetAmount = TargetAmount.new()
-		return target_amount
-	
-	
-	static func from_json(d: Dictionary) -> TargetAmount:
-		var result: TargetAmount = TargetAmount.new()
-		if d.get("value", null) != null:
-			result.value = d["value"]
-		if d.get("decimal_places", null) != null:
-			result.decimal_places = d["decimal_places"]
-		if d.get("currency", null) != null:
-			result.currency = d["currency"]
 		return result
 	

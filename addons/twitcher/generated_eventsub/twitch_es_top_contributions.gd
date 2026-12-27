@@ -25,13 +25,13 @@ class_name TwitchESTopContributions
 		user_name = val
 		track_data(&"user_name", val)
 
-## The contribution method used. Possible values are: bits — Cheering with Bits. subscription — Subscription activity like subscribing or gifting subscriptions. other — Covers other contribution methods not listed.
+## The contribution method used. Possible values: bits: Bits contributions with Cheering and Power-ups., subscription: Subscription activity like subscribing or gifting subscriptions., other: Covers other contribution methods not listed.
 @export var type: String:
 	set(val):
 		type = val
 		track_data(&"type", val)
 
-## The total amount contributed. If type is bits , total represents the amount of Bits used. If type is subscription , total is 500, 1000, or 2500 to represent tier 1, 2, or 3 subscriptions, respectively.
+## The total amount contributed. If type is bits, total represents the amount of Bits used. If type is subscription, total is 500, 1000, or 2500 to represent tier 1, 2, or 3 subscriptions, respectively.
 @export var total: int:
 	set(val):
 		total = val

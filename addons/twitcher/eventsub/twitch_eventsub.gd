@@ -437,7 +437,7 @@ func _on_subscription_revoked(subscription_id: String) -> void:
 	_sync_subscriptions()
 
 
-## Refer to https://dev.twitch.tv/docs/eventsub/eventsub-subscription-types/
+## Refer to https://dev.twitch.tv/docs/eventsub/reference/
 ## for details on which API versions are available and which conditions are required.
 func _subscribe(subscription: TwitchEventsubConfig) -> String:
 	var generation: int = _session_generation
