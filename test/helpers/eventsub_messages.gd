@@ -26,6 +26,24 @@ static func reconnect(session_id: String, reconnect_url: String) -> String:
 	})
 
 
+static func revocation(subscription_id: String, session_id: String,
+		status: String = "authorization_revoked") -> String:
+	var subscription: Dictionary = {
+		"id": subscription_id,
+		"status": status,
+		"type": "channel.follow",
+		"version": "2",
+		"cost": 0,
+		"condition": {"broadcaster_user_id": "123"},
+		"transport": {"method": "websocket", "session_id": session_id},
+		"created_at": _now(),
+	}
+	return _frame("revocation", {"subscription": subscription}, "", {
+		"subscription_type": subscription["type"],
+		"subscription_version": subscription["version"],
+	})
+
+
 static func _session(
 		session_id: String, status: String, keepalive_timeout: Variant,
 		reconnect_url: Variant) -> Dictionary:
@@ -38,15 +56,18 @@ static func _session(
 	}
 
 
-static func _frame(message_type: String, payload: Dictionary, message_id: String = "") -> String:
+static func _frame(message_type: String, payload: Dictionary, message_id: String = "",
+		extra_metadata: Dictionary = {}) -> String:
 	if message_id == "":
 		message_id = "test-%d-%d" % [Time.get_ticks_usec(), randi()]
+	var metadata: Dictionary = {
+		"message_id": message_id,
+		"message_type": message_type,
+		"message_timestamp": _now(),
+	}
+	metadata.merge(extra_metadata)
 	return JSON.stringify({
-		"metadata": {
-			"message_id": message_id,
-			"message_type": message_type,
-			"message_timestamp": _now(),
-		},
+		"metadata": metadata,
 		"payload": payload,
 	})
 

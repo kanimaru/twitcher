@@ -69,8 +69,9 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 
 func request(path: String, method: int, body: Variant = "", content_type: String = "", error_count: int = 0) -> BufferedHTTPClient.ResponseData:
+	var access_token: String = token.get_access_token()
 	var header : Dictionary = {
-		"Authorization": "Bearer %s" % [await token.get_access_token()],
+		"Authorization": "Bearer %s" % [access_token],
 		"Client-ID": oauth_setting.client_id
 	}
 	if content_type != "":
@@ -92,15 +93,14 @@ func request(path: String, method: int, body: Variant = "", content_type: String
 		return await retry(req, res, path, method, body, content_type, error_count + 1)
 
 	match res.response_code:
-		401: # Token expired / or missing permissions
-			_log.e("'%s' is unauthorized. It is probably your scopes." % path)
-			unauthorized.emit()
-		403:
-			_log.i("'%s' is forbidden. Refresh token." % path)
-			push_error(res.response_data.get_string_from_utf8())
+		401:
+			_log.i("'%s' rejected the access token. Refresh token." % path)
+			if await token.reject(access_token):
+				return await retry(req, res, path, method, body, content_type, error_count + 1)
 			unauthenticated.emit()
-			await token.authorized
-			return await retry(req, res, path, method, body, content_type, error_count + 1)
+		403:
+			_log.e("'%s' is forbidden. It is probably your scopes." % path)
+			unauthorized.emit()
 	return res
 
 

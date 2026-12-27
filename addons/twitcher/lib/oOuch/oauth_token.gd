@@ -156,7 +156,6 @@ func get_refresh_token() -> String:
 
 
 func get_access_token() -> String:
-	#if not is_token_valid(): await authorized
 	return _access_token
 
 
@@ -173,6 +172,25 @@ func get_expiration_readable() -> String:
 	if _expire_date == 0:
 		return "Not available"
 	return Time.get_datetime_string_from_unix_time(_expire_date, true)
+
+
+## Treats the access token as expired, for when the server rejected it before its expiry date.
+## The refresh token stays, so a handler can refresh it.
+func mark_expired() -> void:
+	_expire_date = floori(Time.get_unix_time_from_system())
+	emit_changed()
+
+
+## Reports that a server rejected [param rejected_access_token] and waits until its handler
+## refreshed it. Returns true when another, valid access token is available to retry with.[br]
+## A token that got replaced in the meantime isn't refreshed again, and requests that get
+## rejected at the same time share one refresh.
+func reject(rejected_access_token: String) -> bool:
+	if _access_token == rejected_access_token and not is_requesting:
+		mark_expired()
+	if is_requesting:
+		await request_finished
+	return is_token_valid() and _access_token != rejected_access_token
 
 
 func invalidate() -> void:
