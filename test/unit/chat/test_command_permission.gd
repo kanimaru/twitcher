@@ -27,6 +27,13 @@ func test_lead_moderator_passes_a_moderator_gated_command() -> void:
 	assert_true(command._has_permission("lead", _message_with_badges(["lead_moderator"])))
 
 
+func test_a_moderator_does_not_pass_a_lead_moderator_gated_command() -> void:
+	var command: TwitchCommand = autofree(TwitchCommand.new())
+	command.permission_level = TwitchCommand.PermissionFlag.LEAD_MOD
+
+	assert_false(command._has_permission("mod", _message_with_badges(["moderator"])))
+
+
 func test_both_moderator_badges_do_not_add_up_twice() -> void:
 	var flags: int = _flags(["moderator", "lead_moderator"])
 
