@@ -101,13 +101,13 @@ class Event extends TwitchData:
 			user_name = val
 			track_data(&"user_name", val)
 	
-	## Optional. The reason given for the warning.
+	## The reason given for the warning.
 	@export var reason: String:
 		set(val):
 			reason = val
 			track_data(&"reason", val)
 	
-	## Optional. The chat rules cited for the warning.
+	## The chat rules cited for the warning.
 	@export var chat_rules_cited: Array[String]:
 		set(val):
 			chat_rules_cited = val

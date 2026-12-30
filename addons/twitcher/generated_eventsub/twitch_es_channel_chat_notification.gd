@@ -71,13 +71,13 @@ class Event extends TwitchData:
 			chatter_user_id = val
 			track_data(&"chatter_user_id", val)
 	
-	## The user login of the user that sent the message.
+	## The display name of the user that sent the message.
 	@export var chatter_user_name: String:
 		set(val):
 			chatter_user_name = val
 			track_data(&"chatter_user_name", val)
 	
-	## The chatter's login name.
+	## The user login of the user that sent the message.
 	@export var chatter_user_login: String:
 		set(val):
 			chatter_user_login = val
@@ -95,8 +95,8 @@ class Event extends TwitchData:
 			color = val
 			track_data(&"color", val)
 	
-	## The color of the user's name in the chat room.
-	@export var badges: Array[Badges]:
+	## The list of chat badges for the chatter in the channel the message was sent from.
+	@export var badges: Array[TwitchESBadges]:
 		set(val):
 			badges = val
 			track_data(&"badges", val)
@@ -119,19 +119,19 @@ class Event extends TwitchData:
 			message = val
 			track_data(&"message", val)
 	
-	## The type of notice. Possible values are: sub resub sub_gift community_sub_gift gift_paid_upgrade prime_paid_upgrade raid unraid pay_it_forward announcement bits_badge_tier charity_donation watch_streak modiversary gifted_drops_summary shared_chat_sub shared_chat_resub shared_chat_sub_gift shared_chat_community_sub_gift shared_chat_gift_paid_upgrade shared_chat_prime_paid_upgrade shared_chat_raid shared_chat_pay_it_forward shared_chat_announcement shared_chat_modiversary shared_chat_gifted_drops_summary unknown
+	## The type of notice. Possible values: sub, resub, sub_gift, community_sub_gift, gift_paid_upgrade, prime_paid_upgrade, raid, unraid, pay_it_forward, announcement, bits_badge_tier, charity_donation, watch_streak, modiversary, gifted_drops_summary, shared_chat_sub, shared_chat_resub, shared_chat_sub_gift, shared_chat_community_sub_gift, shared_chat_gift_paid_upgrade, shared_chat_prime_paid_upgrade, shared_chat_raid, shared_chat_pay_it_forward, shared_chat_announcement, shared_chat_modiversary, shared_chat_gifted_drops_summary, unknown
 	@export var notice_type: String:
 		set(val):
 			notice_type = val
 			track_data(&"notice_type", val)
 	
-	## Information about the sub event. Null if notice_type is not sub .
+	## Information about the sub event. Null if notice_type is not sub.
 	@export var sub: Sub:
 		set(val):
 			sub = val
 			track_data(&"sub", val)
 	
-	## Information about the resub event. Null if notice_type is not resub .
+	## Information about the resub event. Null if notice_type is not resub.
 	@export var resub: Resub:
 		set(val):
 			resub = val
@@ -143,13 +143,13 @@ class Event extends TwitchData:
 			sub_gift = val
 			track_data(&"sub_gift", val)
 	
-	## Information about the community gift sub event. Null if notice_type is not community_sub_gift .
+	## Information about the community gift sub event. Null if notice_type is not community_sub_gift.
 	@export var community_sub_gift: CommunitySubGift:
 		set(val):
 			community_sub_gift = val
 			track_data(&"community_sub_gift", val)
 	
-	## Information about the community gift paid upgrade event. Null if notice_type is not gift_paid_upgrade .
+	## Information about the community gift paid upgrade event. Null if notice_type is not gift_paid_upgrade.
 	@export var gift_paid_upgrade: GiftPaidUpgrade:
 		set(val):
 			gift_paid_upgrade = val
@@ -173,7 +173,7 @@ class Event extends TwitchData:
 			raid = val
 			track_data(&"raid", val)
 	
-	## Returns an empty payload if notice_type is not unraid , otherwise returns null.
+	## Returns an empty payload if notice_type is unraid, otherwise returns null.
 	@export var unraid: Dictionary:
 		set(val):
 			unraid = val
@@ -197,121 +197,121 @@ class Event extends TwitchData:
 			charity_donation = val
 			track_data(&"charity_donation", val)
 	
-	## Information about the Watch Streak event. Null if notice_type is not watch_streak .
+	## Information about the Watch Streak event. Null if notice_type is not watch_streak.
 	@export var watch_streak: WatchStreak:
 		set(val):
 			watch_streak = val
 			track_data(&"watch_streak", val)
 	
-	## Information about the modiversary event. Null if notice_type is not modiversary .
+	## Information about the modiversary event. Null if notice_type is not modiversary.
 	@export var modiversary: Modiversary:
 		set(val):
 			modiversary = val
 			track_data(&"modiversary", val)
 	
-	## Information about the gifted Drops summary event. Null if notice_type is not gifted_drops_summary .
+	## Information about the gifted Drops summary event. Null if notice_type is not gifted_drops_summary
 	@export var gifted_drops_summary: GiftedDropsSummary:
 		set(val):
 			gifted_drops_summary = val
 			track_data(&"gifted_drops_summary", val)
 	
-	## Optional . The broadcaster user ID of the channel the message was sent from. Is null when the message notification happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
+	## The broadcaster user ID of the channel the message was sent from. Is null when the message notification happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
 	@export var source_broadcaster_user_id: String:
 		set(val):
 			source_broadcaster_user_id = val
 			track_data(&"source_broadcaster_user_id", val)
 	
-	## Optional . The user name of the broadcaster of the channel the message was sent from. Is null when the message notification happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
+	## The user name of the broadcaster of the channel the message was sent from. Is null when the message notification happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
 	@export var source_broadcaster_user_name: String:
 		set(val):
 			source_broadcaster_user_name = val
 			track_data(&"source_broadcaster_user_name", val)
 	
-	## Optional . The login of the broadcaster of the channel the message was sent from. Is null when the message notification happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
+	## The login of the broadcaster of the channel the message was sent from. Is null when the message notification happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
 	@export var source_broadcaster_user_login: String:
 		set(val):
 			source_broadcaster_user_login = val
 			track_data(&"source_broadcaster_user_login", val)
 	
-	## Optional . The UUID that identifies the source message from the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
+	## The UUID that identifies the source message from the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
 	@export var source_message_id: String:
 		set(val):
 			source_message_id = val
 			track_data(&"source_message_id", val)
 	
-	## Optional . The list of chat badges for the chatter in the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
-	@export var source_badges: Array[SourceBadges]:
+	## The list of chat badges for the chatter in the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
+	@export var source_badges: Array[TwitchESSourceBadges]:
 		set(val):
 			source_badges = val
 			track_data(&"source_badges", val)
 	
-	## Optional . Whether the notification is only sent to the source channel. Is null if the notification is not in a shared chat session.
+	## Whether the notification is only sent to the source channel. Is null if the notification is not in a shared chat session.
 	@export var is_source_only: bool:
 		set(val):
 			is_source_only = val
 			track_data(&"is_source_only", val)
 	
-	## Optional . Information about the shared_chat_sub event. Is null if notice_type is not shared_chat_sub . This field has the same information as the sub field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_sub event. Is null if notice_type is not shared_chat_sub. This field has the same information as the sub field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_sub: SharedChatSub:
 		set(val):
 			shared_chat_sub = val
 			track_data(&"shared_chat_sub", val)
 	
-	## Optional . Information about the shared_chat_resub event. Is null if notice_type is not shared_chat_resub . This field has the same information as the resub field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_resub event. Is null if notice_type is not shared_chat_resub. This field has the same information as the resub field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_resub: SharedChatResub:
 		set(val):
 			shared_chat_resub = val
 			track_data(&"shared_chat_resub", val)
 	
-	## Optional . Information about the shared_chat_sub_gift event. Is null if notice_type is not shared_chat_sub_gift . This field has the same information as the chat_sub_gift field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_sub_gift event. Is null if notice_type is not shared_chat_sub_gift. This field has the same information as the chat_sub_gift field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_sub_gift: SharedChatSubGift:
 		set(val):
 			shared_chat_sub_gift = val
 			track_data(&"shared_chat_sub_gift", val)
 	
-	## Optional . Information about the shared_chat_community_sub_gift event. Is null if notice_type is not shared_chat_community_sub_gift . This field has the same information as the community_sub_gift field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_community_sub_gift event. Is null if notice_type is not shared_chat_community_sub_gift. This field has the same information as the community_sub_gift field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_community_sub_gift: SharedChatCommunitySubGift:
 		set(val):
 			shared_chat_community_sub_gift = val
 			track_data(&"shared_chat_community_sub_gift", val)
 	
-	## Optional . Information about the shared_chat_gift_paid_upgrade event. Is null if notice_type is not shared_chat_gift_paid_upgrade . This field has the same information as the gift_paid_upgrade field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_gift_paid_upgrade event. Is null if notice_type is not shared_chat_gift_paid_upgrade. This field has the same information as the gift_paid_upgrade field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_gift_paid_upgrade: SharedChatGiftPaidUpgrade:
 		set(val):
 			shared_chat_gift_paid_upgrade = val
 			track_data(&"shared_chat_gift_paid_upgrade", val)
 	
-	## Optional . Information about the shared_chat_chat_prime_paid_upgrade event. Is null if notice_type is not shared_chat_prime_paid_upgrade . This field has the same information as the prime_paid_upgrade field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_chat_prime_paid_upgrade event. Is null if notice_type is not shared_chat_prime_paid_upgrade. This field has the same information as the prime_paid_upgrade field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_prime_paid_upgrade: SharedChatPrimePaidUpgrade:
 		set(val):
 			shared_chat_prime_paid_upgrade = val
 			track_data(&"shared_chat_prime_paid_upgrade", val)
 	
-	## Optional . Information about the shared_chat_pay_it_forward event. Is null if notice_type is not shared_chat_pay_it_forward . This field has the same information as the pay_it_forward field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_pay_it_forward event. Is null if notice_type is not shared_chat_pay_it_forward. This field has the same information as the pay_it_forward field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_pay_it_forward: SharedChatPayItForward:
 		set(val):
 			shared_chat_pay_it_forward = val
 			track_data(&"shared_chat_pay_it_forward", val)
 	
-	## Optional . Information about the shared_chat_raid event. Is null if notice_type is not shared_chat_raid . This field has the same information as the raid field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_raid event. Is null if notice_type is not shared_chat_raid. This field has the same information as the raid field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_raid: SharedChatRaid:
 		set(val):
 			shared_chat_raid = val
 			track_data(&"shared_chat_raid", val)
 	
-	## Optional . Information about the shared_chat_announcement event. Is null if notice_type is not shared_chat_announcement . This field has the same information as the announcement field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_announcement event. Is null if notice_type is not shared_chat_announcement. This field has the same information as the announcement field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_announcement: SharedChatAnnouncement:
 		set(val):
 			shared_chat_announcement = val
 			track_data(&"shared_chat_announcement", val)
 	
-	## Optional . Information about the shared_chat_modiversary event. Is null if notice_type is not shared_chat_modiversary . This field has the same information as the modiversary field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_modiversary event. Is null if notice_type is not shared_chat_modiversary. This field has the same information as the modiversary field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_modiversary: SharedChatModiversary:
 		set(val):
 			shared_chat_modiversary = val
 			track_data(&"shared_chat_modiversary", val)
 	
-	## Optional . Information about the shared_chat_gifted_drops_summary event. Is null if notice_type is not shared_chat_gifted_drops_summary . This field has the same information as the gifted_drops_summary field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+	## Information about the shared_chat_gifted_drops_summary event. Is null if notice_type is not shared_chat_gifted_drops_summary. This field has the same information as the gifted_drops_summary field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 	@export var shared_chat_gifted_drops_summary: SharedChatGiftedDropsSummary:
 		set(val):
 			shared_chat_gifted_drops_summary = val
@@ -363,7 +363,7 @@ class Event extends TwitchData:
 			result.color = d["color"]
 		if d.get("badges", null) != null:
 			for value in d["badges"]:
-				result.badges.append(Badges.from_json(value))
+				result.badges.append(TwitchESBadges.from_json(value))
 		if d.get("system_message", null) != null:
 			result.system_message = d["system_message"]
 		if d.get("message_id", null) != null:
@@ -412,7 +412,7 @@ class Event extends TwitchData:
 			result.source_message_id = d["source_message_id"]
 		if d.get("source_badges", null) != null:
 			for value in d["source_badges"]:
-				result.source_badges.append(SourceBadges.from_json(value))
+				result.source_badges.append(TwitchESSourceBadges.from_json(value))
 		if d.get("is_source_only", null) != null:
 			result.is_source_only = d["is_source_only"]
 		if d.get("shared_chat_sub", null) != null:
@@ -443,48 +443,6 @@ class Event extends TwitchData:
 			result.shared_chat_bits_badge_tier = SharedChatBitsBadgeTier.from_json(d["shared_chat_bits_badge_tier"])
 		if d.get("shared_chat_charity_donation", null) != null:
 			result.shared_chat_charity_donation = SharedChatCharityDonation.from_json(d["shared_chat_charity_donation"])
-		return result
-	
-
-
-## The color of the user's name in the chat room.
-## #/components/schemas/ChannelChatNotificationEvent/Badges
-class Badges extends TwitchData:
-
-	## An ID that identifies this set of chat badges. For example, Bits or Subscriber.
-	@export var set_id: String:
-		set(val):
-			set_id = val
-			track_data(&"set_id", val)
-	
-	## An ID that identifies this version of the badge. The ID can be any value. For example, for Bits, the ID is the Bits tier level, but for World of Warcraft, it could be Alliance or Horde.
-	@export var id: String:
-		set(val):
-			id = val
-			track_data(&"id", val)
-	
-	## Contains metadata related to the chat badges in the badges tag. Currently, this tag contains metadata only for subscriber badges, to indicate the number of months the user has been a subscriber.
-	@export var info: String:
-		set(val):
-			info = val
-			track_data(&"info", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Badges:
-		var badges: Badges = Badges.new()
-		return badges
-	
-	
-	static func from_json(d: Dictionary) -> Badges:
-		var result: Badges = Badges.new()
-		if d.get("set_id", null) != null:
-			result.set_id = d["set_id"]
-		if d.get("id", null) != null:
-			result.id = d["id"]
-		if d.get("info", null) != null:
-			result.info = d["info"]
 		return result
 	
 
@@ -528,7 +486,7 @@ class Message extends TwitchData:
 ## #/components/schemas/ChannelChatNotificationEvent/Message/Fragments
 class Fragments extends TwitchData:
 
-	## The type of message fragment. Possible values: text cheermote emote mention
+	## The type of message fragment. Possible values: text, cheermote, emote, mention
 	@export var type: String:
 		set(val):
 			type = val
@@ -540,20 +498,20 @@ class Fragments extends TwitchData:
 			text = val
 			track_data(&"text", val)
 	
-	## Optional . Metadata pertaining to the cheermote.
-	@export var cheermote: Cheermote:
+	## Metadata pertaining to the cheermote.
+	@export var cheermote: TwitchESCheermote:
 		set(val):
 			cheermote = val
 			track_data(&"cheermote", val)
 	
-	## Optional . Metadata pertaining to the emote.
+	## Metadata pertaining to the emote.
 	@export var emote: Emote:
 		set(val):
 			emote = val
 			track_data(&"emote", val)
 	
-	## Optional . Metadata pertaining to the mention.
-	@export var mention: Mention:
+	## Metadata pertaining to the mention.
+	@export var mention: TwitchESMention:
 		set(val):
 			mention = val
 			track_data(&"mention", val)
@@ -573,58 +531,16 @@ class Fragments extends TwitchData:
 		if d.get("text", null) != null:
 			result.text = d["text"]
 		if d.get("cheermote", null) != null:
-			result.cheermote = Cheermote.from_json(d["cheermote"])
+			result.cheermote = TwitchESCheermote.from_json(d["cheermote"])
 		if d.get("emote", null) != null:
 			result.emote = Emote.from_json(d["emote"])
 		if d.get("mention", null) != null:
-			result.mention = Mention.from_json(d["mention"])
+			result.mention = TwitchESMention.from_json(d["mention"])
 		return result
 	
 
 
-## Optional . Metadata pertaining to the cheermote.
-## #/components/schemas/ChannelChatNotificationEvent/Message/Fragments/Cheermote
-class Cheermote extends TwitchData:
-
-	## The name portion of the Cheermote string that you use in chat to cheer Bits, converted to lowercase. The full Cheermote string is the concatenation of {prefix} + {number of Bits}. For example , if the prefix is "cheer" and you want to cheer 100 Bits, the full Cheermote string is cheer100. When the Cheermote string is entered in chat, Twitch converts it to the image associated with the Bits tier that was cheered.
-	@export var prefix: String:
-		set(val):
-			prefix = val
-			track_data(&"prefix", val)
-	
-	## The amount of Bits cheered.
-	@export var bits: int:
-		set(val):
-			bits = val
-			track_data(&"bits", val)
-	
-	## The tier level of the cheermote.
-	@export var tier: int:
-		set(val):
-			tier = val
-			track_data(&"tier", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Cheermote:
-		var cheermote: Cheermote = Cheermote.new()
-		return cheermote
-	
-	
-	static func from_json(d: Dictionary) -> Cheermote:
-		var result: Cheermote = Cheermote.new()
-		if d.get("prefix", null) != null:
-			result.prefix = d["prefix"]
-		if d.get("bits", null) != null:
-			result.bits = d["bits"]
-		if d.get("tier", null) != null:
-			result.tier = d["tier"]
-		return result
-	
-
-
-## Optional . Metadata pertaining to the emote.
+## Metadata pertaining to the emote.
 ## #/components/schemas/ChannelChatNotificationEvent/Message/Fragments/Emote
 class Emote extends TwitchData:
 
@@ -646,7 +562,7 @@ class Emote extends TwitchData:
 			owner_id = val
 			track_data(&"owner_id", val)
 	
-	## The formats that the emote is available in. For example, if the emote is available only as a static PNG, the array contains only static. But if the emote is available as a static PNG and an animated GIF, the array contains static and animated. The possible formats are: animated - An animated GIF is available for this emote. static - A static PNG file is available for this emote.
+	## The formats that the emote is available in. For example, if the emote is available only as a static PNG, the array contains only static. But if the emote is available as a static PNG and an animated GIF, the array contains static and animated. Possible values: animated: An animated GIF is available for this emote., static: A static PNG file is available for this emote.
 	@export var format: Array[String]:
 		set(val):
 			format = val
@@ -675,53 +591,11 @@ class Emote extends TwitchData:
 	
 
 
-## Optional . Metadata pertaining to the mention.
-## #/components/schemas/ChannelChatNotificationEvent/Message/Fragments/Mention
-class Mention extends TwitchData:
-
-	## The user ID of the mentioned user.
-	@export var user_id: String:
-		set(val):
-			user_id = val
-			track_data(&"user_id", val)
-	
-	## The user name of the mentioned user.
-	@export var user_name: String:
-		set(val):
-			user_name = val
-			track_data(&"user_name", val)
-	
-	## The user login of the mentioned user.
-	@export var user_login: String:
-		set(val):
-			user_login = val
-			track_data(&"user_login", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Mention:
-		var mention: Mention = Mention.new()
-		return mention
-	
-	
-	static func from_json(d: Dictionary) -> Mention:
-		var result: Mention = Mention.new()
-		if d.get("user_id", null) != null:
-			result.user_id = d["user_id"]
-		if d.get("user_name", null) != null:
-			result.user_name = d["user_name"]
-		if d.get("user_login", null) != null:
-			result.user_login = d["user_login"]
-		return result
-	
-
-
-## Information about the sub event. Null if notice_type is not sub .
+## Information about the sub event. Null if notice_type is not sub.
 ## #/components/schemas/ChannelChatNotificationEvent/Sub
 class Sub extends TwitchData:
 
-	## The type of subscription plan being used. Possible values are: 1000 - First level of paid or Prime subscription. 2000 - Second level of paid subscription. 3000 - Third level of paid subscription.
+	## The type of subscription plan being used. Possible values: 1000: First level of paid or Prime subscription., 2000: Second level of paid subscription., 3000: Third level of paid subscription.
 	@export var sub_tier: String:
 		set(val):
 			sub_tier = val
@@ -759,7 +633,7 @@ class Sub extends TwitchData:
 	
 
 
-## Information about the resub event. Null if notice_type is not resub .
+## Information about the resub event. Null if notice_type is not resub.
 ## #/components/schemas/ChannelChatNotificationEvent/Resub
 class Resub extends TwitchData:
 
@@ -781,13 +655,13 @@ class Resub extends TwitchData:
 			streak_months = val
 			track_data(&"streak_months", val)
 	
-	## The type of subscription plan being used. Possible values are: 1000 - First level of paid or Prime subscription. 2000 - Second level of paid subscription. 3000 - Third level of paid subscription.
+	## The type of subscription plan being used. Possible values: 1000: First level of paid or Prime subscription., 2000: Second level of paid subscription., 3000: Third level of paid subscription.
 	@export var sub_tier: String:
 		set(val):
 			sub_tier = val
 			track_data(&"sub_tier", val)
 	
-	## Optional . Whether or not this subscription is a Prime subscription.
+	## Whether or not this subscription is a Prime subscription.
 	@export var is_prime: bool:
 		set(val):
 			is_prime = val
@@ -799,7 +673,7 @@ class Resub extends TwitchData:
 			is_gift = val
 			track_data(&"is_gift", val)
 	
-	## Optional . Whether or not the gift was anonymous.
+	## Whether or not the gift was anonymous.
 	@export var gifter_is_anonymous: bool:
 		set(val):
 			gifter_is_anonymous = val
@@ -817,7 +691,7 @@ class Resub extends TwitchData:
 			gifter_user_name = val
 			track_data(&"gifter_user_name", val)
 	
-	## Optional . The user login of the subscription gifter. Null if anonymous.
+	## The user login of the subscription gifter. Null if anonymous.
 	@export var gifter_user_login: String:
 		set(val):
 			gifter_user_login = val
@@ -867,7 +741,7 @@ class SubGift extends TwitchData:
 			duration_months = val
 			track_data(&"duration_months", val)
 	
-	## Optional . The amount of gifts the gifter has given in this channel. Null if anonymous.
+	## The amount of gifts the gifter has given in this channel. Null if anonymous.
 	@export var cumulative_total: int:
 		set(val):
 			cumulative_total = val
@@ -891,13 +765,13 @@ class SubGift extends TwitchData:
 			recipient_user_login = val
 			track_data(&"recipient_user_login", val)
 	
-	## The type of subscription plan being used. Possible values are: 1000 - First level of paid or Prime subscription. 2000 - Second level of paid subscription. 3000 - Third level of paid subscription.
+	## The type of subscription plan being used. Possible values: 1000: First level of paid or Prime subscription., 2000: Second level of paid subscription., 3000: Third level of paid subscription.
 	@export var sub_tier: String:
 		set(val):
 			sub_tier = val
 			track_data(&"sub_tier", val)
 	
-	## Optional . The ID of the associated community gift. Null if not associated with a community gift.
+	## The ID of the associated community gift. Null if not associated with a community gift.
 	@export var community_gift_id: String:
 		set(val):
 			community_gift_id = val
@@ -931,7 +805,7 @@ class SubGift extends TwitchData:
 	
 
 
-## Information about the community gift sub event. Null if notice_type is not community_sub_gift .
+## Information about the community gift sub event. Null if notice_type is not community_sub_gift.
 ## #/components/schemas/ChannelChatNotificationEvent/CommunitySubGift
 class CommunitySubGift extends TwitchData:
 
@@ -947,13 +821,13 @@ class CommunitySubGift extends TwitchData:
 			total = val
 			track_data(&"total", val)
 	
-	## The type of subscription plan being used. Possible values are: 1000 - First level of paid or Prime subscription. 2000 - Second level of paid subscription. 3000 - Third level of paid subscription.
+	## The type of subscription plan being used. Possible values: 1000: First level of paid or Prime subscription., 2000: Second level of paid subscription., 3000: Third level of paid subscription.
 	@export var sub_tier: String:
 		set(val):
 			sub_tier = val
 			track_data(&"sub_tier", val)
 	
-	## Optional . The amount of gifts the gifter has given in this channel. Null if anonymous.
+	## The amount of gifts the gifter has given in this channel. Null if anonymous.
 	@export var cumulative_total: int:
 		set(val):
 			cumulative_total = val
@@ -981,7 +855,7 @@ class CommunitySubGift extends TwitchData:
 	
 
 
-## Information about the community gift paid upgrade event. Null if notice_type is not gift_paid_upgrade .
+## Information about the community gift paid upgrade event. Null if notice_type is not gift_paid_upgrade.
 ## #/components/schemas/ChannelChatNotificationEvent/GiftPaidUpgrade
 class GiftPaidUpgrade extends TwitchData:
 
@@ -991,13 +865,13 @@ class GiftPaidUpgrade extends TwitchData:
 			gifter_is_anonymous = val
 			track_data(&"gifter_is_anonymous", val)
 	
-	## Optional . The user ID of the user who gifted the subscription. Null if anonymous.
+	## The user ID of the user who gifted the subscription. Null if anonymous.
 	@export var gifter_user_id: String:
 		set(val):
 			gifter_user_id = val
 			track_data(&"gifter_user_id", val)
 	
-	## Optional . The user name of the user who gifted the subscription. Null if anonymous.
+	## The user name of the user who gifted the subscription. Null if anonymous.
 	@export var gifter_user_name: String:
 		set(val):
 			gifter_user_name = val
@@ -1027,7 +901,7 @@ class GiftPaidUpgrade extends TwitchData:
 ## #/components/schemas/ChannelChatNotificationEvent/PrimePaidUpgrade
 class PrimePaidUpgrade extends TwitchData:
 
-	## The type of subscription plan being used. Possible values are: 1000 - First level of paid or Prime subscription. 2000 - Second level of paid subscription. 3000 - Third level of paid subscription.
+	## The type of subscription plan being used. Possible values: 1000: First level of paid or Prime subscription., 2000: Second level of paid subscription., 3000: Third level of paid subscription.
 	@export var sub_tier: String:
 		set(val):
 			sub_tier = val
@@ -1065,7 +939,7 @@ class PayItForward extends TwitchData:
 			gifter_user_id = val
 			track_data(&"gifter_user_id", val)
 	
-	## Optional . The user name of the user who gifted the subscription. Null if anonymous.
+	## The user name of the user who gifted the subscription. Null if anonymous.
 	@export var gifter_user_name: String:
 		set(val):
 			gifter_user_name = val
@@ -1220,7 +1094,7 @@ class CharityDonation extends TwitchData:
 			track_data(&"charity_name", val)
 	
 	## An object that contains the amount of money that the user paid.
-	@export var amount: Amount:
+	@export var amount: TwitchESAmount:
 		set(val):
 			amount = val
 			track_data(&"amount", val)
@@ -1238,54 +1112,12 @@ class CharityDonation extends TwitchData:
 		if d.get("charity_name", null) != null:
 			result.charity_name = d["charity_name"]
 		if d.get("amount", null) != null:
-			result.amount = Amount.from_json(d["amount"])
+			result.amount = TwitchESAmount.from_json(d["amount"])
 		return result
 	
 
 
-## An object that contains the amount of money that the user paid.
-## #/components/schemas/ChannelChatNotificationEvent/CharityDonation/Amount
-class Amount extends TwitchData:
-
-	## The monetary amount. The amount is specified in the currency's minor unit. For example, the minor units for USD is cents, so if the amount is $5.50 USD, value is set to 550.
-	@export var value: int:
-		set(val):
-			value = val
-			track_data(&"value", val)
-	
-	## The number of decimal places used by the currency. For example, USD uses two decimal places.
-	@export var decimal_place: int:
-		set(val):
-			decimal_place = val
-			track_data(&"decimal_place", val)
-	
-	## The ISO-4217 three-letter currency code that identifies the type of currency in value.
-	@export var currency: String:
-		set(val):
-			currency = val
-			track_data(&"currency", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> Amount:
-		var amount: Amount = Amount.new()
-		return amount
-	
-	
-	static func from_json(d: Dictionary) -> Amount:
-		var result: Amount = Amount.new()
-		if d.get("value", null) != null:
-			result.value = d["value"]
-		if d.get("decimal_place", null) != null:
-			result.decimal_place = d["decimal_place"]
-		if d.get("currency", null) != null:
-			result.currency = d["currency"]
-		return result
-	
-
-
-## Information about the Watch Streak event. Null if notice_type is not watch_streak .
+## Information about the Watch Streak event. Null if notice_type is not watch_streak.
 ## #/components/schemas/ChannelChatNotificationEvent/WatchStreak
 class WatchStreak extends TwitchData:
 
@@ -1319,7 +1151,7 @@ class WatchStreak extends TwitchData:
 	
 
 
-## Information about the modiversary event. Null if notice_type is not modiversary .
+## Information about the modiversary event. Null if notice_type is not modiversary.
 ## #/components/schemas/ChannelChatNotificationEvent/Modiversary
 class Modiversary extends TwitchData:
 
@@ -1345,7 +1177,7 @@ class Modiversary extends TwitchData:
 	
 
 
-## Information about the gifted Drops summary event. Null if notice_type is not gifted_drops_summary .
+## Information about the gifted Drops summary event. Null if notice_type is not gifted_drops_summary
 ## #/components/schemas/ChannelChatNotificationEvent/GiftedDropsSummary
 class GiftedDropsSummary extends TwitchData:
 
@@ -1371,53 +1203,11 @@ class GiftedDropsSummary extends TwitchData:
 	
 
 
-## Optional . The list of chat badges for the chatter in the channel the message was sent from. Is null when the message happens in the same channel as the broadcaster. Is not null when in a shared chat session, and the action happens in the channel of a participant other than the broadcaster.
-## #/components/schemas/ChannelChatNotificationEvent/SourceBadges
-class SourceBadges extends TwitchData:
-
-	## The ID that identifies this set of chat badges. For example, Bits or Subscriber.
-	@export var set_id: String:
-		set(val):
-			set_id = val
-			track_data(&"set_id", val)
-	
-	## The ID that identifies this version of the badge. The ID can be any value. For example, for Bits, the ID is the Bits tier level, but for World of Warcraft, it could be Alliance or Horde.
-	@export var id: String:
-		set(val):
-			id = val
-			track_data(&"id", val)
-	
-	## Contains metadata related to the chat badges in the badges tag. Currently, this tag contains metadata only for subscriber badges, to indicate the number of months the user has been a subscriber.
-	@export var info: String:
-		set(val):
-			info = val
-			track_data(&"info", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> SourceBadges:
-		var source_badges: SourceBadges = SourceBadges.new()
-		return source_badges
-	
-	
-	static func from_json(d: Dictionary) -> SourceBadges:
-		var result: SourceBadges = SourceBadges.new()
-		if d.get("set_id", null) != null:
-			result.set_id = d["set_id"]
-		if d.get("id", null) != null:
-			result.id = d["id"]
-		if d.get("info", null) != null:
-			result.info = d["info"]
-		return result
-	
-
-
-## Optional . Information about the shared_chat_sub event. Is null if notice_type is not shared_chat_sub . This field has the same information as the sub field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_sub event. Is null if notice_type is not shared_chat_sub. This field has the same information as the sub field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatSub
 class SharedChatSub extends TwitchData:
 
-	## The type of subscription plan being used. Possible values are: 1000 - First level of paid or Prime subscription. 2000 - Second level of paid subscription. 3000 - Third level of paid subscription.
+	## The type of subscription plan being used. Possible values: 1000: First level of paid or Prime subscription., 2000: Second level of paid subscription., 3000: Third level of paid subscription.
 	@export var sub_tier: String:
 		set(val):
 			sub_tier = val
@@ -1455,7 +1245,7 @@ class SharedChatSub extends TwitchData:
 	
 
 
-## Optional . Information about the shared_chat_resub event. Is null if notice_type is not shared_chat_resub . This field has the same information as the resub field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_resub event. Is null if notice_type is not shared_chat_resub. This field has the same information as the resub field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatResub
 class SharedChatResub extends TwitchData:
 
@@ -1477,13 +1267,13 @@ class SharedChatResub extends TwitchData:
 			streak_months = val
 			track_data(&"streak_months", val)
 	
-	## The type of subscription plan being used. Possible values are: 1000 - First level of paid or Prime subscription. 2000 - Second level of paid subscription. 3000 - Third level of paid subscription.
+	## The type of subscription plan being used. Possible values: 1000: First level of paid or Prime subscription., 2000: Second level of paid subscription., 3000: Third level of paid subscription.
 	@export var sub_tier: String:
 		set(val):
 			sub_tier = val
 			track_data(&"sub_tier", val)
 	
-	## Optional . Whether or not this subscription is a Prime subscription.
+	## Whether or not this subscription is a Prime subscription.
 	@export var is_prime: bool:
 		set(val):
 			is_prime = val
@@ -1495,7 +1285,7 @@ class SharedChatResub extends TwitchData:
 			is_gift = val
 			track_data(&"is_gift", val)
 	
-	## Optional . Whether or not the gift was anonymous.
+	## Whether or not the gift was anonymous.
 	@export var gifter_is_anonymous: bool:
 		set(val):
 			gifter_is_anonymous = val
@@ -1513,7 +1303,7 @@ class SharedChatResub extends TwitchData:
 			gifter_user_name = val
 			track_data(&"gifter_user_name", val)
 	
-	## Optional . The user login of the subscription gifter. Null if anonymous.
+	## The user login of the subscription gifter. Null if anonymous.
 	@export var gifter_user_login: String:
 		set(val):
 			gifter_user_login = val
@@ -1553,7 +1343,7 @@ class SharedChatResub extends TwitchData:
 	
 
 
-## Optional . Information about the shared_chat_sub_gift event. Is null if notice_type is not shared_chat_sub_gift . This field has the same information as the chat_sub_gift field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_sub_gift event. Is null if notice_type is not shared_chat_sub_gift. This field has the same information as the chat_sub_gift field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatSubGift
 class SharedChatSubGift extends TwitchData:
 
@@ -1563,7 +1353,7 @@ class SharedChatSubGift extends TwitchData:
 			duration_months = val
 			track_data(&"duration_months", val)
 	
-	## Optional . The amount of gifts the gifter has given in this channel. Null if anonymous.
+	## The amount of gifts the gifter has given in this channel. Null if anonymous.
 	@export var cumulative_total: int:
 		set(val):
 			cumulative_total = val
@@ -1587,13 +1377,13 @@ class SharedChatSubGift extends TwitchData:
 			recipient_user_login = val
 			track_data(&"recipient_user_login", val)
 	
-	## The type of subscription plan being used. Possible values are: 1000 - First level of paid or Prime subscription. 2000 - Second level of paid subscription. 3000 - Third level of paid subscription.
+	## The type of subscription plan being used. Possible values: 1000: First level of paid or Prime subscription., 2000: Second level of paid subscription., 3000: Third level of paid subscription.
 	@export var sub_tier: String:
 		set(val):
 			sub_tier = val
 			track_data(&"sub_tier", val)
 	
-	## Optional . The ID of the associated community gift. Null if not associated with a community gift.
+	## The ID of the associated community gift. Null if not associated with a community gift.
 	@export var community_gift_id: String:
 		set(val):
 			community_gift_id = val
@@ -1627,7 +1417,7 @@ class SharedChatSubGift extends TwitchData:
 	
 
 
-## Optional . Information about the shared_chat_community_sub_gift event. Is null if notice_type is not shared_chat_community_sub_gift . This field has the same information as the community_sub_gift field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_community_sub_gift event. Is null if notice_type is not shared_chat_community_sub_gift. This field has the same information as the community_sub_gift field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatCommunitySubGift
 class SharedChatCommunitySubGift extends TwitchData:
 
@@ -1643,13 +1433,13 @@ class SharedChatCommunitySubGift extends TwitchData:
 			total = val
 			track_data(&"total", val)
 	
-	## The type of subscription plan being used. Possible values are: 1000 - First level of paid or Prime subscription. 2000 - Second level of paid subscription. 3000 - Third level of paid subscription.
+	## The type of subscription plan being used. Possible values: 1000: First level of paid or Prime subscription., 2000: Second level of paid subscription., 3000: Third level of paid subscription.
 	@export var sub_tier: String:
 		set(val):
 			sub_tier = val
 			track_data(&"sub_tier", val)
 	
-	## Optional . The amount of gifts the gifter has given in this channel. Null if anonymous.
+	## The amount of gifts the gifter has given in this channel. Null if anonymous.
 	@export var cumulative_total: int:
 		set(val):
 			cumulative_total = val
@@ -1677,7 +1467,7 @@ class SharedChatCommunitySubGift extends TwitchData:
 	
 
 
-## Optional . Information about the shared_chat_gift_paid_upgrade event. Is null if notice_type is not shared_chat_gift_paid_upgrade . This field has the same information as the gift_paid_upgrade field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_gift_paid_upgrade event. Is null if notice_type is not shared_chat_gift_paid_upgrade. This field has the same information as the gift_paid_upgrade field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatGiftPaidUpgrade
 class SharedChatGiftPaidUpgrade extends TwitchData:
 
@@ -1687,13 +1477,13 @@ class SharedChatGiftPaidUpgrade extends TwitchData:
 			gifter_is_anonymous = val
 			track_data(&"gifter_is_anonymous", val)
 	
-	## Optional . The user ID of the user who gifted the subscription. Null if anonymous.
+	## The user ID of the user who gifted the subscription. Null if anonymous.
 	@export var gifter_user_id: String:
 		set(val):
 			gifter_user_id = val
 			track_data(&"gifter_user_id", val)
 	
-	## Optional . The user name of the user who gifted the subscription. Null if anonymous.
+	## The user name of the user who gifted the subscription. Null if anonymous.
 	@export var gifter_user_name: String:
 		set(val):
 			gifter_user_name = val
@@ -1719,11 +1509,11 @@ class SharedChatGiftPaidUpgrade extends TwitchData:
 	
 
 
-## Optional . Information about the shared_chat_chat_prime_paid_upgrade event. Is null if notice_type is not shared_chat_prime_paid_upgrade . This field has the same information as the prime_paid_upgrade field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_chat_prime_paid_upgrade event. Is null if notice_type is not shared_chat_prime_paid_upgrade. This field has the same information as the prime_paid_upgrade field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatPrimePaidUpgrade
 class SharedChatPrimePaidUpgrade extends TwitchData:
 
-	## The type of subscription plan being used. Possible values are: 1000 - First level of paid or Prime subscription. 2000 - Second level of paid subscription. 3000 - Third level of paid subscription.
+	## The type of subscription plan being used. Possible values: 1000: First level of paid or Prime subscription., 2000: Second level of paid subscription., 3000: Third level of paid subscription.
 	@export var sub_tier: String:
 		set(val):
 			sub_tier = val
@@ -1745,7 +1535,7 @@ class SharedChatPrimePaidUpgrade extends TwitchData:
 	
 
 
-## Optional . Information about the shared_chat_pay_it_forward event. Is null if notice_type is not shared_chat_pay_it_forward . This field has the same information as the pay_it_forward field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_pay_it_forward event. Is null if notice_type is not shared_chat_pay_it_forward. This field has the same information as the pay_it_forward field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatPayItForward
 class SharedChatPayItForward extends TwitchData:
 
@@ -1761,7 +1551,7 @@ class SharedChatPayItForward extends TwitchData:
 			gifter_user_id = val
 			track_data(&"gifter_user_id", val)
 	
-	## Optional . The user name of the user who gifted the subscription. Null if anonymous.
+	## The user name of the user who gifted the subscription. Null if anonymous.
 	@export var gifter_user_name: String:
 		set(val):
 			gifter_user_name = val
@@ -1795,7 +1585,7 @@ class SharedChatPayItForward extends TwitchData:
 	
 
 
-## Optional . Information about the shared_chat_raid event. Is null if notice_type is not shared_chat_raid . This field has the same information as the raid field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_raid event. Is null if notice_type is not shared_chat_raid. This field has the same information as the raid field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatRaid
 class SharedChatRaid extends TwitchData:
 
@@ -1853,7 +1643,7 @@ class SharedChatRaid extends TwitchData:
 	
 
 
-## Optional . Information about the shared_chat_announcement event. Is null if notice_type is not shared_chat_announcement . This field has the same information as the announcement field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_announcement event. Is null if notice_type is not shared_chat_announcement. This field has the same information as the announcement field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatAnnouncement
 class SharedChatAnnouncement extends TwitchData:
 
@@ -1879,7 +1669,7 @@ class SharedChatAnnouncement extends TwitchData:
 	
 
 
-## Optional . Information about the shared_chat_modiversary event. Is null if notice_type is not shared_chat_modiversary . This field has the same information as the modiversary field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_modiversary event. Is null if notice_type is not shared_chat_modiversary. This field has the same information as the modiversary field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatModiversary
 class SharedChatModiversary extends TwitchData:
 
@@ -1905,7 +1695,7 @@ class SharedChatModiversary extends TwitchData:
 	
 
 
-## Optional . Information about the shared_chat_gifted_drops_summary event. Is null if notice_type is not shared_chat_gifted_drops_summary . This field has the same information as the gifted_drops_summary field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
+## Information about the shared_chat_gifted_drops_summary event. Is null if notice_type is not shared_chat_gifted_drops_summary. This field has the same information as the gifted_drops_summary field but for a notice that happened for a channel in a shared chat session other than the broadcaster in the subscription condition.
 ## #/components/schemas/ChannelChatNotificationEvent/SharedChatGiftedDropsSummary
 class SharedChatGiftedDropsSummary extends TwitchData:
 
@@ -1968,7 +1758,7 @@ class SharedChatCharityDonation extends TwitchData:
 			track_data(&"charity_name", val)
 	
 	## An object that contains the amount of money that the user paid.
-	@export var amount: SharedChatCharityDonation_Amount:
+	@export var amount: TwitchESAmount:
 		set(val):
 			amount = val
 			track_data(&"amount", val)
@@ -1986,48 +1776,6 @@ class SharedChatCharityDonation extends TwitchData:
 		if d.get("charity_name", null) != null:
 			result.charity_name = d["charity_name"]
 		if d.get("amount", null) != null:
-			result.amount = SharedChatCharityDonation_Amount.from_json(d["amount"])
-		return result
-	
-
-
-## An object that contains the amount of money that the user paid.
-## #/components/schemas/ChannelChatNotificationEvent/SharedChatCharityDonation/Amount
-class SharedChatCharityDonation_Amount extends TwitchData:
-
-	## The monetary amount. The amount is specified in the currency's minor unit. For example, the minor units for USD is cents, so if the amount is $5.50 USD, value is set to 550.
-	@export var value: int:
-		set(val):
-			value = val
-			track_data(&"value", val)
-	
-	## The number of decimal places used by the currency. For example, USD uses two decimal places.
-	@export var decimal_place: int:
-		set(val):
-			decimal_place = val
-			track_data(&"decimal_place", val)
-	
-	## The ISO-4217 three-letter currency code that identifies the type of currency in value.
-	@export var currency: String:
-		set(val):
-			currency = val
-			track_data(&"currency", val)
-	
-	
-	
-	## Constructor with all required fields.
-	static func create() -> SharedChatCharityDonation_Amount:
-		var shared_chat_charity_donation_amount: SharedChatCharityDonation_Amount = SharedChatCharityDonation_Amount.new()
-		return shared_chat_charity_donation_amount
-	
-	
-	static func from_json(d: Dictionary) -> SharedChatCharityDonation_Amount:
-		var result: SharedChatCharityDonation_Amount = SharedChatCharityDonation_Amount.new()
-		if d.get("value", null) != null:
-			result.value = d["value"]
-		if d.get("decimal_place", null) != null:
-			result.decimal_place = d["decimal_place"]
-		if d.get("currency", null) != null:
-			result.currency = d["currency"]
+			result.amount = TwitchESAmount.from_json(d["amount"])
 		return result
 	

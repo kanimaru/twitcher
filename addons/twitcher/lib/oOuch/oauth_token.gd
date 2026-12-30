@@ -33,6 +33,8 @@ var _sanatize_regex: RegEx = RegEx.create_from_string("[^\\w]")
 
 func _init() -> void:
 	_creation_stack = get_stack()
+	authorized.connect(_on_authorized)
+	authorization_failed.connect(_on_authorization_failed)
 
 
 var _loading: bool = false
@@ -44,11 +46,17 @@ var _refresh_token: String = ""
 
 
 ## Called when the token was resolved / accesstoken got refreshed (may never finish on problems so
-## don't inline await for it)
+## don't inline await for it, use [method wait_for_authorization])
 signal authorized
+
+## Called when a login ended without a valid token, so waiting for [signal authorized] stops
+signal authorization_failed
 
 ## Called when a token request finishes (success or failure) to unblock concurrent requests
 signal request_finished
+
+## Ends [method wait_for_authorization], true when authorized and false when the login failed
+signal _authorization_ended(success: bool)
 
 ## Is currently requesting tokens
 var is_requesting: bool = false
@@ -156,7 +164,6 @@ func get_refresh_token() -> String:
 
 
 func get_access_token() -> String:
-	#if not is_token_valid(): await authorized
 	return _access_token
 
 
@@ -173,6 +180,42 @@ func get_expiration_readable() -> String:
 	if _expire_date == 0:
 		return "Not available"
 	return Time.get_datetime_string_from_unix_time(_expire_date, true)
+
+
+## Treats the access token as expired, for when the server rejected it before its expiry date.
+## The refresh token stays, so a handler can refresh it.
+func mark_expired() -> void:
+	_expire_date = floori(Time.get_unix_time_from_system())
+	emit_changed()
+
+
+## Reports that a server rejected [param rejected_access_token] and waits until its handler
+## refreshed it. Returns true when another, valid access token is available to retry with.[br]
+## A token that got replaced in the meantime isn't refreshed again, and requests that get
+## rejected at the same time share one refresh.
+func reject(rejected_access_token: String) -> bool:
+	if _access_token == rejected_access_token and not is_requesting:
+		mark_expired()
+	if is_requesting:
+		await request_finished
+	return is_token_valid() and _access_token != rejected_access_token
+
+
+## Waits until the token got authorized or the login for it failed. Returns true when the token
+## can be used, right away when it's valid already.[br]
+## Doesn't start a login, without one it waits until somebody starts it.
+func wait_for_authorization() -> bool:
+	if is_token_valid():
+		return true
+	return await _authorization_ended
+
+
+func _on_authorized() -> void:
+	_authorization_ended.emit(true)
+
+
+func _on_authorization_failed() -> void:
+	_authorization_ended.emit(false)
 
 
 func invalidate() -> void:

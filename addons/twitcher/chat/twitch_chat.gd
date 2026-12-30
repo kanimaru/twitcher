@@ -57,7 +57,9 @@ func _exit_tree() -> void:
 
 ## Subscribe to eventsub and preload data if not happend yet
 func subscribe() -> void:
-	if not api.token.is_token_valid(): await api.token.authorized
+	if not await api.token.wait_for_authorization():
+		_log.e("The login failed, can't subscribe to chat.")
+		return
 
 	if broadcaster_user == null:
 		printerr("BroadcasterUser is not set. Can't subscribe to chat.")

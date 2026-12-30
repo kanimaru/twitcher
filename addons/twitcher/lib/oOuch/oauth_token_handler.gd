@@ -14,6 +14,14 @@ const HEADERS: Dictionary[Variant, Variant] = {
 	"Content-Type": "application/x-www-form-urlencoded"
 }
 const SECONDS_TO_CHECK_EARLIER: int = 60
+## Seconds until a refresh that failed without invalidating the token is tried again. Doubles
+## with every further failure, up to [constant MAX_REFRESH_RETRY_SECONDS].
+const REFRESH_RETRY_BASE_SECONDS: float = 30.0
+## Upper bound of the wait between two attempts to refresh a token.
+const MAX_REFRESH_RETRY_SECONDS: float = 300.0
+## Least time between new tokens (or asking for a login) and the next automatic refresh, so a
+## server that keeps rejecting fresh tokens doesn't make the handler hammer the token endpoint.
+const REFRESH_COOLDOWN_SECONDS: float = 60.0
 
 ## Called when new access token is available
 signal token_resolved(tokens: OAuthToken)
@@ -30,20 +38,41 @@ signal unauthenticated()
 ## Client to request new tokens
 var _http_client : OAuthHTTPClient
 
-## Timer to refresh tokens
+## Timer to refresh tokens. Fires once, every refresh schedules the next one.
 var _expiration_check_timer: Timer
+## Refreshes that failed in a row, for the delay of the next attempt.
+var _failed_refreshes: int = 0
+## [method Time.get_ticks_msec] until which rejected or expired tokens don't trigger a refresh.
+## Calling [method refresh_tokens] directly, like a login does, ignores it.
+var _refresh_blocked_until_msec: int = 0
+
+
+## The timer that triggers the refreshes. It fires once, a repeating timer would wait the whole
+## lifetime of the old token again after a failed refresh.
+static func create_expiration_check_timer() -> Timer:
+	var timer: Timer = Timer.new()
+	timer.name = "ExpirationCheck"
+	timer.one_shot = true
+	timer.ignore_time_scale = true
+	timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	return timer
+
+
+## Seconds until a refresh is tried again after [param failures] refreshes failed in a row.
+static func get_refresh_retry_delay(failures: int) -> float:
+	return ExponentialBackoff.get_delay(
+			REFRESH_RETRY_BASE_SECONDS, MAX_REFRESH_RETRY_SECONDS, failures - 1)
 
 
 func _ready() -> void:
-	_http_client = OAuthHTTPClient.new()
-	_http_client.name = "OAuthTokenClient"
-	add_child(_http_client)
+	# A client set before entering the tree stays, tests put a fake one there.
+	if _http_client == null:
+		_http_client = OAuthHTTPClient.new()
+		_http_client.name = "OAuthTokenClient"
+		add_child(_http_client)
 
-	_expiration_check_timer = Timer.new()
-	_expiration_check_timer.name = "ExpirationCheck"
+	_expiration_check_timer = create_expiration_check_timer()
 	_expiration_check_timer.timeout.connect(refresh_tokens)
-	_expiration_check_timer.ignore_time_scale = true
-	_expiration_check_timer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_expiration_check_timer)
 	token.load_tokens()
 
@@ -77,13 +106,26 @@ func update_expiration_check() -> void:
 
 	var wait_time: float = expiration - current_time - SECONDS_TO_CHECK_EARLIER
 	if wait_time <= 0:
-		logDebug("Token (%s) is already expired or expiring soon, triggering immediate refresh" % token)
-		_expiration_check_timer.stop()
-		refresh_tokens()
+		logDebug("Token (%s) is already expired or expiring soon, triggering refresh" % token)
+		_refresh_when_allowed()
 		return
 
 	_expiration_check_timer.start(wait_time)
 	logDebug("token (%s) got updated next refresh in %s seconds" % [ token, roundf(_expiration_check_timer.wait_time)])
+
+
+## Refreshes right away or, during a cooldown or the wait after a failed refresh, at its end.
+func _refresh_when_allowed() -> void:
+	_expiration_check_timer.stop()
+	var blocked_msec: int = _refresh_blocked_until_msec - Time.get_ticks_msec()
+	if blocked_msec <= 0:
+		refresh_tokens()
+	elif token.has_refresh_token():
+		_expiration_check_timer.start(blocked_msec / 1000.0)
+
+
+func _block_refresh(seconds: float) -> void:
+	_refresh_blocked_until_msec = Time.get_ticks_msec() + ceili(seconds * 1000.0)
 
 
 ## Requests the tokens
@@ -165,6 +207,7 @@ func request_device_token(device_code_repsonse: OAuthDeviceCodeResponse, scopes:
 func refresh_tokens() -> void:
 	if not token.has_refresh_token():
 		logDebug("%s has no refresh token can't refresh" % token)
+		_block_refresh(REFRESH_COOLDOWN_SECONDS)
 		unauthenticated.emit()
 		_expiration_check_timer.stop()
 		return
@@ -185,9 +228,17 @@ func refresh_tokens() -> void:
 	var request: BufferedHTTPClient.RequestData = _http_client.request(oauth_setting.token_url, \
 		HTTPClient.METHOD_POST, HEADERS, request_body)
 	if await _handle_token_request(request):
+		_failed_refreshes = 0
 		logInfo("token (%s) got refreshed" % token)
 	elif not token.has_refresh_token():
+		_failed_refreshes = 0
 		unauthenticated.emit()
+	else:
+		_failed_refreshes += 1
+		var delay: float = get_refresh_retry_delay(_failed_refreshes)
+		logInfo("Refresh of token (%s) failed, retrying in %s seconds." % [token, delay])
+		_block_refresh(delay)
+		_refresh_when_allowed()
 	if token:
 		token.is_requesting = false
 		token.request_finished.emit()
@@ -235,6 +286,7 @@ func _update_tokens_from_response(result: Dictionary):
 
 ## Updates the token. Result is the response data of an token request.
 func update_tokens(access_token: String, refresh_token: String = "", expires_in: int = -1, scopes: Array[String] = [], type: StringName = &""):
+	_block_refresh(REFRESH_COOLDOWN_SECONDS)
 	token.update_values(access_token.trim_prefix(OAuth.DEBUGGER_PROTECTION), refresh_token, expires_in, scopes, type)
 	token_resolved.emit(token)
 	logInfo("token (%s) resolved" % token)

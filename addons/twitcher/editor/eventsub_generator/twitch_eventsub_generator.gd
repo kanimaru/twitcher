@@ -19,8 +19,8 @@ var grouped_files: Dictionary[String, Variant] = {}
 
 
 func generate_api() -> void:
-	# Must run before prepare_component() below: that mutates every component's _classname (prefixing
-	# it with "TwitchES"), which would break the condition-schema lookup by classname.
+	# Reads the raw swagger and the reference pages, not the parsed components that
+	# prepare_component() below renames.
 	await definition_parser.parse_subscription_types()
 	definition_generator.generate(definition_parser.definitions)
 
@@ -58,8 +58,8 @@ func _verify_definition_scripts() -> void:
 	for info: TwitchEventsubDefinitionInfo in definition_parser.definitions:
 		var path: String = api_output_path + "twitch_es_%s.gd" % info.script_name
 		if not FileAccess.file_exists(path):
-			push_error("%s references %s, which doesn't exist. Add an OVERRIDES entry in %s or the project won't parse."
-				% [info.value, path, definition_generator.get_script().resource_path])
+			push_error("%s references %s, which doesn't exist (no %s in the swagger?), the project won't parse."
+				% [info.value, path, info.condition_component])
 
 
 func prepare_component(component: TwitchGenComponent) -> void:
@@ -71,7 +71,7 @@ func prepare_component(component: TwitchGenComponent) -> void:
 			component._classname = "TwitchES" + component._classname
 			grouped_files[base_name.to_lower()] = component
 		else:
-			base_name = base_name.replacen("v2", "")
+			base_name = get_group_name(component._classname)
 			var file: GroupedComponent = grouped_files.get_or_add(base_name.to_lower(), GroupedComponent.new())
 			file.base_name = "TwitchES" + base_name
 			file.components.append(component)
@@ -505,7 +505,7 @@ func write_output_file(file_output: String, content: String) -> void:
 	file.close()
 
 
-func get_base_name(file: String) -> String:
+static func get_base_name(file: String) -> String:
 	var new_file: String = file
 	for suffix: String in suffixes:
 		new_file = new_file.trim_suffix(suffix)
@@ -520,5 +520,12 @@ func get_parameter(title: String, type: String, is_array = false, with_type: boo
 		})
 	else:
 		return title
+
+
+
+## The generated script a Condition/Event schema lands in, shared by every version of the type:
+## "ChannelModerateV2Condition" -> "ChannelModerate".
+static func get_group_name(classname: String) -> String:
+	return get_base_name(classname).replacen("v2", "")
 
 #endregion

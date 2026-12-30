@@ -8,6 +8,33 @@ class_name TwitchESCharityDonation
 
 
 ## 
+## #/components/schemas/CharityDonationCondition
+class Condition extends TwitchData:
+
+	## The ID of the broadcaster that you want to receive notifications about when users donate to their campaign.
+	@export var broadcaster_user_id: String:
+		set(val):
+			broadcaster_user_id = val
+			track_data(&"broadcaster_user_id", val)
+	
+	
+	
+	## Constructor with all required fields.
+	static func create(_broadcaster_user_id: String) -> Condition:
+		var condition: Condition = Condition.new()
+		condition.broadcaster_user_id = _broadcaster_user_id
+		return condition
+	
+	
+	static func from_json(d: Dictionary) -> Condition:
+		var result: Condition = Condition.new()
+		if d.get("broadcaster_user_id", null) != null:
+			result.broadcaster_user_id = d["broadcaster_user_id"]
+		return result
+	
+
+
+## 
 ## #/components/schemas/CharityDonationEvent
 class Event extends TwitchData:
 
@@ -145,7 +172,7 @@ class Amount extends TwitchData:
 			decimal_places = val
 			track_data(&"decimal_places", val)
 	
-	## The ISO-4217 three-letter currency code that identifies the type of currency in value .
+	## The ISO-4217 three-letter currency code that identifies the type of currency in value.
 	@export var currency: String:
 		set(val):
 			currency = val

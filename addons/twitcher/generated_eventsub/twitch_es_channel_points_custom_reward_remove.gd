@@ -17,7 +17,7 @@ class Condition extends TwitchData:
 			broadcaster_user_id = val
 			track_data(&"broadcaster_user_id", val)
 	
-	## Optional . Specify a reward id to only receive notifications for a specific reward.
+	## Specify a reward id to only receive notifications for a specific reward.
 	@export var reward_id: String:
 		set(val):
 			reward_id = val
@@ -130,7 +130,7 @@ class Event extends TwitchData:
 			max_per_user_per_stream = val
 			track_data(&"max_per_user_per_stream", val)
 	
-	## Custom background color for the reward. Format: Hex with # prefix. Example: #FA1ED2 .
+	## Custom background color for the reward. Format: Hex with \# prefix. Example: #FA1ED2.
 	@export var background_color: String:
 		set(val):
 			background_color = val
@@ -143,7 +143,7 @@ class Event extends TwitchData:
 			track_data(&"image", val)
 	
 	## Set of default images of 1x, 2x and 4x sizes for the reward.
-	@export var default_image: TwitchESTwitchImage:
+	@export var default_image: TwitchESDefaultImage:
 		set(val):
 			default_image = val
 			track_data(&"default_image", val)
@@ -209,7 +209,7 @@ class Event extends TwitchData:
 		if d.get("image", null) != null:
 			result.image = TwitchESTwitchImage.from_json(d["image"])
 		if d.get("default_image", null) != null:
-			result.default_image = TwitchESTwitchImage.from_json(d["default_image"])
+			result.default_image = TwitchESDefaultImage.from_json(d["default_image"])
 		if d.get("global_cooldown", null) != null:
 			result.global_cooldown = TwitchESGlobalCooldown.from_json(d["global_cooldown"])
 		if d.get("cooldown_expires_at", null) != null:
