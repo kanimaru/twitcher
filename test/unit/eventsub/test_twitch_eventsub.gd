@@ -520,6 +520,25 @@ func test_a_subscription_is_sent_once_the_session_started() -> void:
 	assert_eq(eventsub.get_subscriptions()[0].id, "subscription-1")
 
 
+## Regression test: [method TwitchService.setup] returns on session_id_received, so a scene
+## subscribes while the signal is emitted. The session forgot that request right after and sent
+## it again, which Twitch refused with "subscription already exists".
+func test_subscribing_once_the_session_is_received_sends_one_request() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_subscribing_eventsub(server, 200)
+	_api(eventsub).answer_delay = 0.05
+	eventsub.session_id_received.connect(
+			func(_id: String) -> void: _subscribe_follows(eventsub, 1), CONNECT_ONE_SHOT)
+	watch_signals(eventsub)
+
+	server.broadcast(EventsubMessages.welcome("second"))
+
+	assert_true(await _await_created(eventsub, 1))
+	await wait_seconds(0.1)
+	assert_eq(_api(eventsub).subscribed_sessions, PackedStringArray(["second"]))
+	assert_true(eventsub.is_listening(eventsub.get_subscriptions()[0]))
+
+
 func test_nothing_is_listening_without_a_session() -> void:
 	var eventsub: TwitchEventsub = _make_eventsub()
 	_subscribe_follows(eventsub, 1)

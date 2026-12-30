@@ -273,7 +273,7 @@ func wait_for_session_established() -> void:
 	if session == null: await session_id_received
 
 
-## The subscriptions get sent once the welcome arrived, see [method _start_session].
+## The subscriptions get sent once the welcome arrived, see [method _data_received].
 func _on_connection_established() -> void:
 	if _swap_over_process:
 		return
@@ -376,15 +376,14 @@ func _start_test_session(welcome_message: TwitchWelcomeMessage) -> void:
 	message_received.emit(welcome_message)
 
 
-## A session that started from scratch has no subscriptions at Twitch yet.
-func _start_session() -> void:
+## A session that starts from scratch has no subscriptions at Twitch yet. Has to run before
+## anybody hears of the new session, a subscription made from then on belongs to it already.
+func _reset_subscription_state() -> void:
 	_session_generation += 1
 	_active_subscriptions.clear()
 	_pending_subscriptions.clear()
 	_refused_subscriptions.clear()
 	_reset_retries()
-	_log.i("Session started -> subscribe to: [%s]" % [_subscriptions])
-	_sync_subscriptions()
 
 
 ## Subscribes to everything in [member _subscriptions] that Twitch doesn't deliver yet, isn't
@@ -593,13 +592,16 @@ func _data_received(data : PackedByteArray, source: WebsocketClient) -> void:
 			var is_handover: bool = source == _swap_over_client
 			if is_handover:
 				_complete_handover()
+			else:
+				_reset_subscription_state()
 			var welcome_message: TwitchWelcomeMessage = TwitchWelcomeMessage.new(message_json)
 			session = welcome_message.payload.session
 			session_id_received.emit(session.id)
 			_log.i("Session established %s" % session.id)
 			message_received.emit(welcome_message)
 			if not is_handover:
-				_start_session()
+				_log.i("Session started -> subscribe to: [%s]" % [_subscriptions])
+				_sync_subscriptions()
 		"session_keepalive":
 			# Notification from server that the connection is still alive
 			var keep_alive_message: TwitchKeepaliveMessage = TwitchKeepaliveMessage.new(message_json)
