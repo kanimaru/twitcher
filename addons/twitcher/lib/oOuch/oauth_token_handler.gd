@@ -238,7 +238,7 @@ func refresh_tokens() -> void:
 		var delay: float = get_refresh_retry_delay(_failed_refreshes)
 		logInfo("Refresh of token (%s) failed, retrying in %s seconds." % [token, delay])
 		_block_refresh(delay)
-		_expiration_check_timer.start(delay)
+		_refresh_when_allowed()
 	if token:
 		token.is_requesting = false
 		token.request_finished.emit()

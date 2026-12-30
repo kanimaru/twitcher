@@ -252,10 +252,7 @@ func _start_login_process(
 	else:
 		OS.shell_open(url)
 
-	var cancel: Callable = func() -> void:
-		_stop_server(response_type)
-		_auth_succeed.emit("")
-		_implicit_succeed.emit()
+	var cancel: Callable = _cancel_login.bind(response_type)
 	if cancellation_token != null:
 		cancellation_token.cancelled.connect(cancel)
 
@@ -274,6 +271,13 @@ func _start_login_process(
 			logDebug("Auth code was empty. Abort Login.")
 			return
 		await token_handler.request_token("authorization_code", auth_code)
+
+
+## Ends the wait for the redirect of the running login without a token.
+func _cancel_login(response_type: StringName) -> void:
+	_stop_server(response_type)
+	_auth_succeed.emit("")
+	_implicit_succeed.emit()
 
 
 func _stop_server(authtype: StringName) -> void:
