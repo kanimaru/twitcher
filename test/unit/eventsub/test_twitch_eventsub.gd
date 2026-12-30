@@ -562,6 +562,42 @@ func test_a_handover_keeps_the_subscriptions() -> void:
 	assert_true(eventsub.is_listening(eventsub.get_subscriptions()[0]))
 
 
+func _capture_logs() -> LogCapture:
+	TwitchLoggerManager.clear_handlers()
+	var capture: LogCapture = LogCapture.new()
+	TwitchLoggerManager.add_handler(capture.handle, LogfamiLevel.Severity.INFO)
+	return capture
+
+
+func test_subscribing_without_a_session_says_why_nothing_happens() -> void:
+	var eventsub: TwitchEventsub = _make_eventsub()
+	var capture: LogCapture = _capture_logs()
+
+	_subscribe_follows(eventsub, 1)
+
+	assert_has(capture.bodies(), TwitchEventsub.LOG_NO_SESSION)
+
+
+func test_subscribing_without_an_api_says_why_nothing_happens() -> void:
+	var server: WebsocketTestServer = _make_server()
+	var eventsub: TwitchEventsub = await _make_connected_eventsub(server)
+	eventsub.api = null
+	var capture: LogCapture = _capture_logs()
+
+	_subscribe_follows(eventsub, 1)
+
+	assert_has(capture.bodies(), TwitchEventsub.LOG_NO_API)
+
+
+func test_nothing_to_subscribe_logs_no_reason() -> void:
+	var eventsub: TwitchEventsub = _make_eventsub()
+	var capture: LogCapture = _capture_logs()
+
+	eventsub._sync_subscriptions()
+
+	assert_does_not_have(capture.bodies(), TwitchEventsub.LOG_NO_SESSION)
+
+
 ## Regression test: an answer that arrived after the session changed was taken for the new
 ## session, which then never subscribed it.
 func test_an_answer_for_an_old_session_is_dropped() -> void:

@@ -14,6 +14,11 @@ const MIN_KEEPALIVE_TIMEOUT_SECONDS: int = 10
 ## looks at the clock. Otherwise a long frame would look like silence.
 const CLIENT_PROCESS_PRIORITY: int = -1
 
+const LOG_NO_SESSION: String = "Not connected to EventSub yet, the subscriptions get sent once " \
+		+ "the session started. Call open_connection() when nothing opens it."
+const LOG_NO_API: String = "Can't subscribe, the TwitchAPI is missing. Assign one to 'api' or " \
+		+ "add one to the scene tree."
+
 static var _log: TwitchLogger = TwitchLogger.new(&"TwitchEventsub")
 
 static var instance: TwitchEventsub
@@ -146,8 +151,9 @@ var _test_client : WebsocketClient = WebsocketClient.new()
 var _swap_over_client : WebsocketClient
 
 var session: Session
-## The session of the test server, see [member use_test_server]. It only delivers what the Twitch
-## CLI triggers, the subscriptions belong to [member session].
+## The session of the test server, see [member use_test_server]. The Twitch CLI sends its events
+## to it without any subscription. [member _subscriptions] are only ever created at Twitch for the
+## live [member session], never for this one.
 var test_session: Session
 ## Ids of the messages that got processed recently, to drop the duplicates Twitch sends.
 var _seen_messages: TwitchSeenMessages = TwitchSeenMessages.new(
@@ -172,12 +178,16 @@ var _empty_connections: int
 
 ## [member _subscriptions] is what should be delivered, these track what Twitch delivers. A
 ## subscription that is in none of them gets subscribed by [method _sync_subscriptions].
-## Subscription ids Twitch confirmed for the current session.
+##
+## Subscriptions Twitch confirmed for the current session. The value is the id Twitch gave the
+## subscription, it's needed to delete it and to find it when it gets revoked.
 var _active_subscriptions: Dictionary[TwitchEventsubConfig, String] = {}
-## Subscriptions with a request on its way to Twitch.
+## Subscriptions with a request on its way to Twitch. Used as a set: the value is always true and
+## has no meaning, an entry gets erased once the answer arrived.
 var _pending_subscriptions: Dictionary[TwitchEventsubConfig, bool] = {}
 ## Subscriptions Twitch refused for a reason that only a new token or session can change, like
-## missing scopes or an invalid condition.
+## missing scopes or an invalid condition. Used as a set: the value is always true and has no
+## meaning, the entries get cleared with a new token or session.
 var _refused_subscriptions: Dictionary[TwitchEventsubConfig, bool] = {}
 ## Counts the sessions that started without subscriptions. A handover keeps the count, Twitch
 ## moves the subscriptions along. Answers that arrive for an older session get dropped.
@@ -381,7 +391,13 @@ func _start_session() -> void:
 ## asked for already and wasn't refused.
 func _sync_subscriptions() -> void:
 	_watch_token()
-	if session == null or api == null:
+	if _subscriptions.is_empty():
+		return
+	if session == null:
+		_log.i(LOG_NO_SESSION)
+		return
+	if api == null:
+		_log.e(LOG_NO_API)
 		return
 	for subscription: TwitchEventsubConfig in _subscriptions.duplicate():
 		if _needs_subscribing(subscription):
