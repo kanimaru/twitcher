@@ -13,6 +13,8 @@ class FakeHttpClient extends BufferedHTTPClient:
 	var body: String
 	var answers: Dictionary[String, Array] = {}
 	var requested_paths: PackedStringArray = []
+	## Called while a request is on its way, before it gets answered.
+	var while_waiting: Callable
 
 
 	func request(path: String, method: int, headers: Dictionary, body_text: String) -> RequestData:
@@ -27,6 +29,8 @@ class FakeHttpClient extends BufferedHTTPClient:
 
 
 	func wait_for_request(request_data: RequestData) -> ResponseData:
+		if while_waiting.is_valid():
+			while_waiting.call()
 		var answer: Array = answers.get(request_data.path, [response_code, body])
 		var response: ResponseData = ResponseData.new()
 		response.request_data = request_data
@@ -167,6 +171,22 @@ func test_a_rejected_token_that_is_not_the_current_one_asks_for_a_login() -> voi
 	assert_false(_http.requested_paths.has(TOKEN_URL), "the current token wasn't rejected")
 	assert_eq(_token.removed, 1)
 	assert_signal_emitted(_handler, "unauthenticated")
+
+
+## Regression test: a refresh that finished while the validation was on its way made the old
+## token look like a foreign one, so its 401 removed the new token and asked for a login.
+func test_a_token_replaced_during_its_validation_is_kept() -> void:
+	_give_refresh_token()
+	_answer(401, REJECTED)
+	_http.while_waiting = func() -> void: _token._access_token = "fresh"
+	watch_signals(_handler)
+
+	await _handler.validate_token()
+
+	assert_eq(_token.removed, 0)
+	assert_eq(_token.get_access_token(), "fresh")
+	assert_false(_http.requested_paths.has(TOKEN_URL), "the new token wasn't rejected")
+	assert_signal_not_emitted(_handler, "unauthenticated")
 
 
 func test_a_valid_token_is_kept() -> void:

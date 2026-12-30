@@ -43,13 +43,15 @@ func validate_token(access_token: String = "") -> BufferedHTTPClient.ResponseDat
 	if access_token == "":
 		return null
 	access_token = access_token.trim_prefix(OAuth.DEBUGGER_PROTECTION)
+	# Compared before the request, the token can get refreshed while it's on its way.
+	var is_stored: bool = access_token == token.get_access_token()
 
 	var validation_request = _http_client.request(VALIDATION_URL, HTTPClient.METHOD_GET, {
 		"Authorization": "OAuth %s" % access_token
 	}, "")
 	var response: BufferedHTTPClient.ResponseData = await _http_client.wait_for_request(validation_request)
 	if response.response_code == HTTP_UNAUTHORIZED:
-		await _on_validation_rejected(access_token, response)
+		await _on_validation_rejected(access_token, is_stored, response)
 		return response
 	if response.response_code != 200:
 		logInfo("Token (%s) couldn't be validated (HTTP %s), keeping it." % [
@@ -64,16 +66,21 @@ func validate_token(access_token: String = "") -> BufferedHTTPClient.ResponseDat
 	return response
 
 
-## Twitch rejected [param access_token]. When it's the current token and a refresh token can
+## Twitch rejected [param access_token]. [param was_stored] is true when it was the token of this
+## handler as the validation started, and false for one that isn't stored yet.[br]
+## When the stored token got replaced since then, the new one stays. When a refresh token can
 ## still get a new one, it gets refreshed: a refresh that Twitch refuses for good invalidates the
 ## token and asks for a login, one that fails for now gets retried. Removing the tokens right
 ## away logged users out after a temporary refresh failure, when only the access token had
 ## expired.[br]
 ## Every other rejected token removes the tokens and asks for a login, like a token that the
 ## implicit flow got and validated for its expiry.
-func _on_validation_rejected(access_token: String,
+func _on_validation_rejected(access_token: String, was_stored: bool,
 		response: BufferedHTTPClient.ResponseData) -> void:
-	if _can_refresh(access_token):
+	if was_stored and token.get_access_token() != access_token:
+		logInfo("Token (%s) got replaced during the validation, keeping the new one." % token)
+		return
+	if was_stored and token.has_refresh_token():
 		logInfo("Token (%s) got rejected by the validation, refreshing it." % token)
 		token.mark_expired()
 		await refresh_tokens()
@@ -82,11 +89,6 @@ func _on_validation_rejected(access_token: String,
 			% token + "Twitch: %s" % response.response_data.get_string_from_utf8())
 	token.remove_tokens()
 	unauthenticated.emit()
-
-
-func _can_refresh(access_token: String) -> bool:
-	return token != null and token.has_refresh_token() \
-			and token.get_access_token() == access_token
 
 
 func revoke_token() -> void:
